@@ -1,0 +1,81 @@
+#pet-container {
+  position: absolute;
+  bottom: 0px;
+  left: 51%;
+  width: 720px;
+  z-index: 10;
+  transform-origin: bottom center;
+  cursor: default;
+  filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.85));
+  transition: filter 0.8s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hitbox-zone {
+  position: absolute;
+  z-index: 16;
+  cursor: pointer;
+}
+
+#pet-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform-origin: bottom center;
+  animation: idleBreathe 3.4s ease-in-out infinite;
+  filter: url(#jelly-liquify);
+  pointer-events: none;
+}
+
+@keyframes idleBreathe {
+  0%, 100% { transform: scaleY(1) rotate(0deg); }
+  50% { transform: scaleY(1.015) rotate(0.35deg); }
+}
+
+#pet-container.blush-state {
+  filter: drop-shadow(0 0 28px rgba(212, 140, 156, 0.95));
+}
+
+#pet-container.angry-state {
+  animation: angryShake 0.35s ease-in-out !important;
+  filter: drop-shadow(0 0 30px rgba(255, 65, 65, 0.95));
+}
+
+@keyframes angryShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-1.2deg); }
+  40% { transform: translateX(8px) rotate(1.2deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.startle { animation: startleAnim 0.35s ease !important; }
+
+@keyframes startleAnim {
+  0% { transform: translateY(0) scaleY(0.96); }
+  40% { transform: translateY(-16px) scaleY(1.025); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+.afk-sleep {
+  transform: translateY(45px) rotate(-2.5deg) !important;
+  filter: brightness(0.65) !important;
+}
+.afk-sleep #pet-img { animation: sleepBreathe 5.5s ease-in-out infinite !important; }
+
+@keyframes sleepBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.008); }
+}
+
+.particle {
+  position: absolute;
+  pointer-events: none;
+  font-weight: bold;
+  z-index: 25;
+  animation: floatUp 1.8s ease-out forwards;
+}
+
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(0.8); }
+  100% { opacity: 0; transform: translateY(-75px) scale(1.2); }
+}

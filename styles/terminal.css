@@ -1,0 +1,183 @@
+#terminal {
+  position: absolute;
+  left: 3.2%;
+  top: 29%;
+  width: 28.5%;
+  aspect-ratio: 540 / 410;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 1.15em 1.35em 1em;
+  font-size: 0.85em;
+  color: var(--muted);
+  background: rgba(8, 8, 10, 0.88);
+  border: 1px solid var(--accent-bg);
+  box-shadow: 0 1.4em 3.5em rgba(0, 0, 0, 0.65);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  overflow: hidden;
+}
+
+#body[data-mode="strict"] {
+  --accent: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.45);
+  --accent-bg: rgba(56, 189, 248, 0.16);
+}
+
+#body[data-mode="soft"] {
+  --accent: #f0abfc;
+  --accent-glow: rgba(240, 171, 252, 0.45);
+  --accent-bg: rgba(240, 171, 252, 0.16);
+}
+
+#body[data-mode="overtime"] {
+  --accent: #f87171;
+  --accent-glow: rgba(248, 113, 113, 0.5);
+  --accent-bg: rgba(248, 113, 113, 0.18);
+}
+
+.term-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.95em;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.6em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.term-title { color: var(--text); font-weight: bold; }
+.term-clock { color: var(--accent); }
+
+.sys-status-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  border-bottom: 1px dashed rgba(161, 161, 170, 0.22);
+  padding-bottom: 0.5em;
+  margin-bottom: 0.5em;
+  flex-shrink: 0;
+}
+
+.term-add-btn {
+  margin-left: auto;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0.05em 0.45em;
+  border-radius: 3px;
+  font-weight: bold;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.term-add-btn:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.sys-status-block.hidden {
+  display: none;
+}
+
+.picker-item.danger {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.picker-item.danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+
+.sys-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sys-cmd {
+  color: #d4d4d8;
+  cursor: pointer;
+  padding: 0.1em 0.3em;
+  margin-left: -0.3em;
+  border-radius: 3px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sys-cmd:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.sys-val { color: var(--muted); cursor: pointer; }
+.sys-val:hover { opacity: 0.85; }
+.sys-val.active { color: var(--accent); }
+.sys-val.danger { color: #ef4444; }
+
+.sys-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  background: rgba(18, 18, 22, 0.96);
+  border: 1px dashed var(--accent);
+}
+
+.sys-picker.hidden { display: none; }
+
+.picker-item {
+  font-size: 0.85em;
+  padding: 0.2em 0.5em;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.picker-item:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+#console-feed {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.3em;
+  overflow: hidden;
+  padding-bottom: 0.3em;
+}
+
+.log-line {
+  font-size: 0.94em;
+  line-height: 1.4;
+  word-break: break-word;
+  animation: fadeInLine 0.2s ease;
+}
+
+.log-prefix { color: var(--accent); font-weight: bold; margin-right: 0.45em; }
+.log-text { color: var(--text); }
+
+.cursor {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.9em;
+  background: var(--accent);
+  vertical-align: middle;
+  margin-left: 0.25em;
+  animation: blink 0.8s infinite;
+}
+
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes fadeInLine { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.loading-section { margin-top: 0.2em; flex-shrink: 0; }
+.loading-label { font-size: 0.8em; color: var(--muted); margin-bottom: 0.3em; }
+.progress-segments { display: flex; gap: 0.25em; }
+.seg { height: 0.55em; flex: 1; background: #27272a; transition: background 0.1s ease; }
+.seg.filled { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>LIFE.LOG — Assi</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/terminal.css">
+  <link rel="stylesheet" href="styles/pet.css">
+  <link rel="stylesheet" href="styles/launcher.css">
+</head>
+<body>
+
+  <div id="scene">
+    <img id="bg" src="assets/bg.png" autoplay loop muted playsinline></video>
+
+    <svg width="0" height="0" style="position:absolute; pointer-events:none;">
+      <defs>
+        <filter id="jelly-liquify" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+          <feImage id="disp-map-img" result="dispMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none"/>
+          <feDisplacementMap id="disp-map-node" in="SourceGraphic" in2="dispMap" scale="0" xChannelSelector="R" yChannelSelector="G" edgeMode="none"/>
+        </filter>
+      </defs>
+    </svg>
+
+    <div id="terminal">
+      <div class="term-header">
+        <span class="term-title">LIFE.LOG</span>
+        <span class="term-sep">/</span>
+        <span class="term-clock" id="term-clock">00:00</span>
+        <span class="term-add-btn" id="term-add-btn" title="Добавить модуль">&gt;</span>
+      </div>
+
+      <div class="sys-status-block hidden" id="sys-status-block"></div>
+      <div class="sys-picker hidden" id="sys-picker"></div>
+
+      <div id="console-feed"></div>
+
+      <div class="loading-section">
+        <div class="loading-label" id="loading-text">Loading...(1b/s / ∞)</div>
+        <div class="progress-segments" id="progress-bar"></div>
+      </div>
+    </div>
+
+        <!-- === ТЕРМИНАЛЬНЫЙ ЛАУНЧЕР ИГР === -->
+    <div id="launcher-trigger" title="Открыть библиотеку игр">\/</div>
+
+    <div id="launcher-window" class="closed">
+      <div class="launcher-header">
+        <span class="launcher-title">APPS.LAUNCHER</span>
+        <span class="launcher-add-btn" id="launcher-add-toggle" title="Добавить игру">+</span>
+      </div>
+
+      <div class="launcher-form hidden" id="launcher-form">
+        <input type="text" id="inp-app-name" placeholder="Название (напр. ULTRAKILL)">
+        <input type="text" id="inp-app-url" placeholder="Ссылка (steam://rungameid/...)">
+        <div class="launcher-form-actions">
+          <span class="launcher-btn" id="btn-save-app">Сохранить</span>
+          <span class="launcher-btn danger" id="btn-cancel-app">Отмена</span>
+        </div>
+            <div class="launcher-confirm hidden" id="launcher-confirm">
+        <div class="confirm-title" id="confirm-title">Удалить игру?</div>
+        <div class="confirm-actions">
+          <span class="launcher-btn" id="btn-del-launcher">Из лаунчера</span>
+          <span class="launcher-btn danger" id="btn-del-device">С устройства</span>
+          <span class="launcher-btn muted" id="btn-del-cancel">Отмена</span>
+        </div>
+      </div>
+
+    
+    </div>
+
+      <div class="launcher-grid" id="launcher-grid"></div>
+    </div>
+
+
+    <div id="pet-container">
+      <div id="hitboxes-layer"></div>
+      <img id="pet-img" src="assets/character.png" alt="Assi">
+    </div>
+
+
+  <script src="data/phrases/core.js"></script>
+  <script src="data/phrases/head.js"></script>
+  <script src="data/phrases/body.js"></script>
+  <script src="data/phrases/lower.js"></script>
+  <script src="data/phrases/mode/soft.js"></script>
+  <script src="data/phrases/mode/strict.js"></script>
+  <script src="data/phrases/mode/overtime.js"></script>
+
+  <script src="modules/scene.js"></script>
+  <script src="modules/settings.js"></script>
+  <script src="modules/status.js"></script>
+  <script src="modules/console.js"></script>
+  <script src="modules/clock.js"></script>
+  <script src="modules/afk.js"></script>
+
+  <script src="audio/audio.js"></script>
+  <script src="audio/nowplaying.js"></script>
+
+  <script src="hitboxes/core.js"></script>
+  <script src="hitboxes/head.js"></script>
+  <script src="hitboxes/chest.js"></script>
+  <script src="hitboxes/waist.js"></script>
+  <script src="hitboxes/lower.js"></script>
+  <script src="modules/launcher.js"></script>
+  <script src="main.js"></script>
+
+</body>
+
+</html>
