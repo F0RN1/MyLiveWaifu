@@ -2,7 +2,7 @@
   position: absolute;
   bottom: 0px;
   left: 51%;
-  width: 720px;
+  width: calc(37.5em * var(--pet-scale, 1));
   z-index: 10;
   transform-origin: bottom center;
   cursor: default;
@@ -22,7 +22,7 @@
   display: block;
   transform-origin: bottom center;
   animation: idleBreathe 3.4s ease-in-out infinite;
-  filter: url(#jelly-liquify);
+  filter: url(#jelly-liquify) brightness(calc(1 + var(--audio, 0) * 0.25));
   pointer-events: none;
 }
 

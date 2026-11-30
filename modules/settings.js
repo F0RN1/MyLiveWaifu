@@ -22,9 +22,13 @@
     }
   }
 
+  function toBool(v) {
+    if (typeof v === 'string') return v !== 'false' && v !== '0' && v !== '';
+    return !!v;
+  }
+
   function apply(name, value) {
     if (name === undefined || name === null) return;
-
     if (value === undefined || value === null || value === '') return;
 
     switch (name) {
@@ -37,22 +41,22 @@
         break;
       }
       case 'typeSpeed':
-        S.typeSpeed = value;
-        if (window.assi && window.assi.setTypeSpeed) window.assi.setTypeSpeed(value);
+        S.typeSpeed = parseInt(value, 10) || S.typeSpeed;
+        if (window.assi && window.assi.setTypeSpeed) window.assi.setTypeSpeed(S.typeSpeed);
         break;
       case 'ambientSec':
-        S.ambientSec = value;
-        if (window.assi && window.assi.setAmbientSeconds) window.assi.setAmbientSeconds(value);
+        S.ambientSec = parseInt(value, 10) || S.ambientSec;
+        if (window.assi && window.assi.setAmbientSeconds) window.assi.setAmbientSeconds(S.ambientSec);
         break;
       case 'clock24':
         S.clock24 = String(value) === '12' ? '12' : '24';
         if (window.assi && window.assi.updateClock) window.assi.updateClock();
         break;
       case 'deadMode':
-        S.deadMode = !!value;
+        S.deadMode = toBool(value);
         break;
       case 'audioVisualizer':
-        S.audioVisualizer = !!value;
+        S.audioVisualizer = toBool(value);
         var eq = document.getElementById('audio-equalizer');
         if (eq) eq.hidden = !S.audioVisualizer;
         break;
@@ -65,10 +69,29 @@
 
   window.livelyPropertyListener = function (name, value) {
     apply(name, value);
+    try { localStorage.setItem('assi_setting_' + name, JSON.stringify(S[name])); } catch (e) { /* noop */ }
   };
 
-  // Применяем стартовые значения после загрузки (персонаж/масштаб сцены)
+  // точное применение после сборки всех модулей (main.js вызывает)
+  window.initAssiSettings = function () {
+    apply('petScale', S.petScale);
+    apply('typeSpeed', S.typeSpeed);
+    apply('ambientSec', S.ambientSec);
+    apply('clock24', S.clock24);
+    apply('deadMode', S.deadMode);
+    apply('audioVisualizer', S.audioVisualizer);
+  };
+
+  // в браузере (без Lively) восстанавливаем последние значения
   window.addEventListener('load', function () {
+    var keys = ['petScale', 'typeSpeed', 'ambientSec', 'clock24', 'deadMode', 'audioVisualizer'];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var raw = localStorage.getItem('assi_setting_' + keys[i]);
+        if (raw === null) continue;
+        apply(keys[i], JSON.parse(raw));
+      } catch (e) { /* noop */ }
+    }
     apply('petScale', S.petScale);
   });
 })();

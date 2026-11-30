@@ -1,12 +1,29 @@
 window.initAssiStatus = function(api) {
   var block = document.getElementById('sys-status-block');
   var picker = document.getElementById('sys-picker');
-  var terminalEl = document.getElementById('terminal');
   var addBtn = document.getElementById('term-add-btn');
   if (!block || !picker) return null;
 
-  var MODES = new Array('tsundere', 'strict', 'soft', 'overtime');
-  var currentMode = localStorage.getItem('assi_mode') || 'tsundere';
+  var MODES = ['tsundere', 'strict', 'soft', 'overtime'];
+
+  function storeGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* noop */ }
+  }
+  function storeGetJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v === null || v === undefined ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  var currentMode = storeGet('assi_mode') || 'tsundere';
   var currentMood = 'calm';
   var pulseBpm = 72;
   var patience = 100;
@@ -17,33 +34,45 @@ window.initAssiStatus = function(api) {
   var editingSlot = -2;
   var MAX_SLOTS = 5;
 
-  var gamesList = window.ASSI_GAMES || new Array({ name: 'Game', version: '1.0', comment: 'Список игр пуст.' });
-  var gameIdx = parseInt(localStorage.getItem('assi_game_idx') || '0', 10);
-  if (gameIdx >= gamesList.length) gameIdx = 0;
+  // Заглушка: реальный список игр подключается позже (window.ASSI_GAMES извне)
+  var gamesList = (window.ASSI_GAMES && window.ASSI_GAMES.length)
+    ? window.ASSI_GAMES
+    : [{ name: 'GAME', version: '1.0', comment: 'Список игр не подключён.' }];
+  var gameIdx = parseInt(storeGet('assi_game_idx') || '0', 10);
+  if (!(gameIdx >= 0) || gameIdx >= gamesList.length) gameIdx = 0;
 
   function applyTheme(mode) {
-    if (terminalEl) terminalEl.setAttribute('data-mode', mode);
     document.body.setAttribute('data-mode', mode);
   }
 
+  // --- A3: ночью (0–5) включаем overtime, если режим давно не меняли вручную ---
+  (function autoNightMode() {
+    var h = new Date().getHours();
+    if (h < 0 || h >= 5) return;
+    if (currentMode === 'overtime') return;
+    var lastManual = parseInt(storeGet('assi_mode_manual_ts') || '0', 10);
+    var hoursSinceManual = (Date.now() - lastManual) / 3600000;
+    if (lastManual && hoursSinceManual < 4) return;
+    currentMode = 'overtime';
+  })();
+
   applyTheme(currentMode);
 
-  var savedSlots = localStorage.getItem('assi_slots');
-  var slots = savedSlots ? JSON.parse(savedSlots) : new Array();
+  var slots = storeGetJSON('assi_slots', []);
+  if (!Array.isArray(slots)) slots = [];
 
-  function saveSlots() {
-    localStorage.setItem('assi_slots', JSON.stringify(slots));
-  }
+  function saveSlots() { storeSet('assi_slots', JSON.stringify(slots)); }
 
   var WIDGETS = {
     mode: {
       label: 'mode',
-      getText: function() { return '&#91; ' + currentMode + ' &#93;'; },
+      getText: function() { return '[ ' + currentMode + ' ]'; },
       getClass: function() { return currentMode === 'overtime' ? 'sys-val danger' : 'sys-val active'; },
       onClick: function() {
         var nextIdx = (MODES.indexOf(currentMode) + 1) % MODES.length;
-        currentMode = MODES.at(nextIdx);
-        localStorage.setItem('assi_mode', currentMode);
+        currentMode = MODES[nextIdx];
+        storeSet('assi_mode', currentMode);
+        storeSet('assi_mode_manual_ts', String(Date.now()));
         applyTheme(currentMode);
         var comments = {
           tsundere: 'Режим: цундере. Не думай, что я буду с тобой церемониться!',
@@ -52,12 +81,12 @@ window.initAssiStatus = function(api) {
           overtime: 'Режим: ночной дедлайн. Слежу, чтобы ты не уснул лицом в клавиатуру.'
         };
         api.writeToConsole(comments[currentMode], '> MODE_SET:', true);
-        renderSlots();
+        refresh();
       }
     },
     mood: {
       label: 'mood',
-      getText: function() { return '&#91; ' + currentMood + ' &#93;'; },
+      getText: function() { return '[ ' + currentMood + ' ]'; },
       getClass: function() {
         if (currentMood === 'annoyed') return 'sys-val danger';
         if (currentMood === 'flustered') return 'sys-val active';
@@ -69,7 +98,7 @@ window.initAssiStatus = function(api) {
     },
     pulse: {
       label: 'pulse',
-      getText: function() { return '&#91; ' + Math.round(pulseBpm) + ' bpm &#93;'; },
+      getText: function() { return '[ ' + Math.round(pulseBpm) + ' bpm ]'; },
       getClass: function() {
         if (pulseBpm >= 125) return 'sys-val danger';
         if (pulseBpm >= 95) return 'sys-val active';
@@ -82,7 +111,7 @@ window.initAssiStatus = function(api) {
     },
     patience: {
       label: 'patience',
-      getText: function() { return '&#91; ' + patience + '% &#93;'; },
+      getText: function() { return '[ ' + patience + '% ]'; },
       getClass: function() {
         if (patience <= 25) return 'sys-val danger';
         if (patience >= 75) return 'sys-val active';
@@ -98,24 +127,28 @@ window.initAssiStatus = function(api) {
       getText: function() {
         var m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
         var s = String(timerSeconds % 60).padStart(2, '0');
-        return '&#91; ' + (timerRunning ? '▶ ' : '❚❚ ') + m + ':' + s + ' &#93;';
+        return '[ ' + (timerRunning ? '> ' : '|| ') + m + ':' + s + ' ]';
       },
       getClass: function() { return timerRunning ? 'sys-val active' : 'sys-val'; },
       onClick: function() {
         timerRunning = !timerRunning;
-        var msg = timerRunning ? 'Таймер фокуса запущен на 25 минут. За работу!' : 'Таймер на паузе. Решил передохнуть?';
+        var m = Math.floor(timerSeconds / 60);
+        var s = String(timerSeconds % 60).padStart(2, '0');
+        var msg = timerRunning
+          ? 'Таймер продолжается: осталось ' + m + ':' + s + '. За работу!'
+          : 'Таймер на паузе. Осталось ' + m + ':' + s + '.';
         api.writeToConsole(msg, '> POMODORO:', true);
-        renderSlots();
+        refresh();
       }
     },
     phase: {
       label: 'phase',
       getText: function() {
         var h = new Date().getHours();
-        if (h >= 0 && h < 5) return '&#91; insomnia &#93;';
-        if (h >= 5 && h < 12) return '&#91; morning &#93;';
-        if (h >= 12 && h < 19) return '&#91; daylight &#93;';
-        return '&#91; evening &#93;';
+        if (h >= 0 && h < 5) return '[ insomnia ]';
+        if (h >= 5 && h < 12) return '[ morning ]';
+        if (h >= 12 && h < 19) return '[ daylight ]';
+        return '[ evening ]';
       },
       getClass: function() {
         var h = new Date().getHours();
@@ -130,11 +163,11 @@ window.initAssiStatus = function(api) {
     session: {
       label: 'session',
       getText: function() {
-        if (api.isAfk && api.isAfk()) return '&#91; idle / afk &#93;';
+        if (api.isAfk && api.isAfk()) return '[ idle / afk ]';
         var mins = Math.floor((Date.now() - sessionStart) / 60000);
         var hh = String(Math.floor(mins / 60)).padStart(2, '0');
         var mm = String(mins % 60).padStart(2, '0');
-        return '&#91; active ' + hh + ':' + mm + ' &#93;';
+        return '[ active ' + hh + ':' + mm + ' ]';
       },
       getClass: function() { return (api.isAfk && api.isAfk()) ? 'sys-val' : 'sys-val active'; },
       onClick: function() {
@@ -144,23 +177,23 @@ window.initAssiStatus = function(api) {
     games: {
       label: 'games',
       getText: function() {
-        var g = gamesList.at(gameIdx);
-        return '&#91; ' + g.name + ' v' + g.version + ' &#93;';
+        var g = gamesList[gameIdx];
+        return g ? '[ ' + g.name + ' v' + g.version + ' ]' : '[ n/a ]';
       },
-      getClass: function() {
-        return 'sys-val active';
-      },
+      getClass: function() { return 'sys-val active'; },
       onClick: function() {
         gameIdx = (gameIdx + 1) % gamesList.length;
-        localStorage.setItem('assi_game_idx', gameIdx);
-        var g = gamesList.at(gameIdx);
+        storeSet('assi_game_idx', String(gameIdx));
+        var g = gamesList[gameIdx];
         api.writeToConsole(g.name + ' (v' + g.version + '): ' + g.comment, '> GAME_VER:', true);
-        renderSlots();
+        refresh();
       }
     }
   };
 
   var ALL_KEYS = Object.keys(WIDGETS);
+  var rows = [];          // { key, valEl }
+  var renderedKeys = '';  // для пересоздания только при смене состава
 
   function openPicker(slotIdx) {
     if (editingSlot === slotIdx && !picker.classList.contains('hidden')) {
@@ -184,7 +217,7 @@ window.initAssiStatus = function(api) {
         saveSlots();
         picker.classList.add('hidden');
         editingSlot = -2;
-        renderSlots();
+        refresh();
       });
       picker.appendChild(btn);
     });
@@ -192,13 +225,13 @@ window.initAssiStatus = function(api) {
     if (slotIdx >= 0) {
       var delBtn = document.createElement('div');
       delBtn.className = 'picker-item danger';
-      delBtn.textContent = '✕ убрать';
+      delBtn.textContent = 'x убрать';
       delBtn.addEventListener('click', function() {
         slots.splice(slotIdx, 1);
         saveSlots();
         picker.classList.add('hidden');
         editingSlot = -2;
-        renderSlots();
+        refresh();
       });
       picker.appendChild(delBtn);
     }
@@ -216,8 +249,9 @@ window.initAssiStatus = function(api) {
     });
   }
 
-  function renderSlots() {
+  function buildRows() {
     block.innerHTML = '';
+    rows = [];
     if (slots.length === 0) {
       block.classList.add('hidden');
       return;
@@ -237,15 +271,35 @@ window.initAssiStatus = function(api) {
 
       var val = document.createElement('span');
       val.className = w.getClass();
-      val.innerHTML = w.getText();
-      val.addEventListener('click', function() {
-        if (w.onClick) w.onClick();
-      });
+      val.textContent = w.getText();
+      val.addEventListener('click', function() { if (w.onClick) w.onClick(); });
 
       row.appendChild(cmd);
       row.appendChild(val);
       block.appendChild(row);
+      rows.push({ key: key, valEl: val });
     });
+  }
+
+  function updateRows() {
+    for (var i = 0; i < rows.length; i++) {
+      var w = WIDGETS[rows[i].key];
+      if (!w) continue;
+      var text = w.getText();
+      if (rows[i].valEl.textContent !== text) rows[i].valEl.textContent = text;
+      var cls = w.getClass();
+      if (rows[i].valEl.className !== cls) rows[i].valEl.className = cls;
+    }
+  }
+
+  function refresh() {
+    var key = slots.join(',');
+    if (key !== renderedKeys) {
+      renderedKeys = key;
+      buildRows();
+    } else {
+      updateRows();
+    }
   }
 
   setInterval(function() {
@@ -259,16 +313,16 @@ window.initAssiStatus = function(api) {
         api.writeToConsole('Время фокуса вышло! Сделай перерыв на 5 минут.', '> POMODORO:', true);
       }
     }
-    renderSlots();
+    refresh();
   }, 1000);
 
-  renderSlots();
+  refresh();
 
   return {
     getMode: function() { return currentMode; },
-    setMood: function(m) { currentMood = m; renderSlots(); },
-    boostPulse: function(amount) { pulseBpm = Math.min(165, pulseBpm + amount); renderSlots(); },
-    changePatience: function(delta) { patience = Math.max(0, Math.min(100, patience + delta)); renderSlots(); },
-    refresh: renderSlots
+    setMood: function(m) { currentMood = m; refresh(); },
+    boostPulse: function(amount) { pulseBpm = Math.min(165, pulseBpm + amount); refresh(); },
+    changePatience: function(delta) { patience = Math.max(0, Math.min(100, patience + delta)); refresh(); },
+    refresh: refresh
   };
 };

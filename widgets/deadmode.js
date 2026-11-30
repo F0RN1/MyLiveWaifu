@@ -71,7 +71,7 @@
         var note;
 
         if (d.getHours() < 5) {
-          note = 'night shift · ' + leftH + 'h left';
+          note = 'night shift · ' + leftH + 'h ' + pad(leftM) + 'm left';
         } else if (leftMin < 90) {
           note = 'day ends in ' + leftMin + 'm';
         } else {

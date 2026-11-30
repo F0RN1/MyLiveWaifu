@@ -7,11 +7,12 @@
   <link rel="stylesheet" href="styles/terminal.css">
   <link rel="stylesheet" href="styles/pet.css">
   <link rel="stylesheet" href="styles/launcher.css">
+  <link rel="stylesheet" href="styles/widgets.css">
 </head>
 <body>
 
   <div id="scene">
-    <video id="bg-video" src="assets/bg.mp4" poster="assets/bg.png" autoplay loop muted playsinline></video>
+    <img id="bg-video" src="assets/bg.png" alt="" draggable="false">
 
     <svg width="0" height="0" style="position:absolute; pointer-events:none;">
       <defs>
@@ -21,6 +22,8 @@
         </filter>
       </defs>
     </svg>
+
+    <div id="widgets-root"></div>
 
     <div id="terminal">
       <div class="term-header">
@@ -35,13 +38,15 @@
 
       <div id="console-feed"></div>
 
+      <div id="audio-equalizer"></div>
+
       <div class="loading-section">
-        <div class="loading-label" id="loading-text">Loading...(1b/s / ∞)</div>
+        <div class="loading-label" id="loading-text">Loading...(1b/s / &#8734;)</div>
         <div class="progress-segments" id="progress-bar"></div>
       </div>
     </div>
 
-        <!-- === ТЕРМИНАЛЬНЫЙ ЛАУНЧЕР ИГР === -->
+    <!-- === ТЕРМИНАЛЬНЫЙ ЛАУНЧЕР ИГР === -->
     <div id="launcher-trigger" title="Открыть библиотеку игр">\/</div>
 
     <div id="launcher-window" class="closed">
@@ -57,7 +62,9 @@
           <span class="launcher-btn" id="btn-save-app">Сохранить</span>
           <span class="launcher-btn danger" id="btn-cancel-app">Отмена</span>
         </div>
-            <div class="launcher-confirm hidden" id="launcher-confirm">
+      </div>
+
+      <div class="launcher-confirm hidden" id="launcher-confirm">
         <div class="confirm-title" id="confirm-title">Удалить игру?</div>
         <div class="confirm-actions">
           <span class="launcher-btn" id="btn-del-launcher">Из лаунчера</span>
@@ -66,18 +73,14 @@
         </div>
       </div>
 
-    
-    </div>
-
       <div class="launcher-grid" id="launcher-grid"></div>
     </div>
-
 
     <div id="pet-container">
       <div id="hitboxes-layer"></div>
       <img id="pet-img" src="assets/character.png" alt="Assi">
     </div>
-
+  </div>
 
   <script src="data/phrases/core.js"></script>
   <script src="data/phrases/head.js"></script>
@@ -102,7 +105,11 @@
   <script src="hitboxes/chest.js"></script>
   <script src="hitboxes/waist.js"></script>
   <script src="hitboxes/lower.js"></script>
+
   <script src="modules/launcher.js"></script>
+  <script src="modules/widgets.js"></script>
+  <script src="modules/system.js"></script>
+  <script src="widgets/deadmode.js"></script>
   <script src="main.js"></script>
 
 </body>

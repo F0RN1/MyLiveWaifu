@@ -5,6 +5,20 @@ window.initAssiHitboxes = function(api) {
   var pet = document.getElementById('pet-container');
   var DEBUG_BOXES = false;
 
+  // A4: CTRL+клик по любой зоне включает/выключает подсветку хитбоксов
+  function paintDebugZones() {
+    var zones = layer.querySelectorAll('.hitbox-zone');
+    for (var z = 0; z < zones.length; z++) {
+      if (DEBUG_BOXES) {
+        zones[z].style.border = '1px solid rgba(255, 0, 100, 0.7)';
+        zones[z].style.background = 'rgba(255, 0, 100, 0.15)';
+      } else {
+        zones[z].style.border = 'none';
+        zones[z].style.background = 'transparent';
+      }
+    }
+  }
+
   var clickCount = 0;
   var clickResetTimer = null;
   var blushTimer = null;
@@ -147,7 +161,12 @@ window.initAssiHitboxes = function(api) {
         el.style.background = 'rgba(255, 0, 100, 0.15)';
       }
 
-      el.addEventListener('click', function() {
+      el.addEventListener('click', function(e) {
+        if (e.ctrlKey || e.metaKey) {
+          DEBUG_BOXES = !DEBUG_BOXES;
+          paintDebugZones();
+          return;
+        }
         if (wasPulled) return;
         api.wakeUpFromAfk();
 
@@ -225,7 +244,7 @@ window.initAssiHitboxes = function(api) {
       }
 
       layer.appendChild(el);
-    })(window.ASSI_ZONES.at(i));
+    })(window.ASSI_ZONES[i]);
   }
 
   document.addEventListener('mousemove', function(e) {

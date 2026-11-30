@@ -1,4 +1,4 @@
-#terminal {
+﻿#terminal {
   position: absolute;
   left: 3.2%;
   top: 29%;
@@ -17,19 +17,19 @@
   overflow: hidden;
 }
 
-#body[data-mode="strict"] {
+body[data-mode="strict"] {
   --accent: #38bdf8;
   --accent-glow: rgba(56, 189, 248, 0.45);
   --accent-bg: rgba(56, 189, 248, 0.16);
 }
 
-#body[data-mode="soft"] {
+body[data-mode="soft"] {
   --accent: #f0abfc;
   --accent-glow: rgba(240, 171, 252, 0.45);
   --accent-bg: rgba(240, 171, 252, 0.16);
 }
 
-#body[data-mode="overtime"] {
+body[data-mode="overtime"] {
   --accent: #f87171;
   --accent-glow: rgba(248, 113, 113, 0.5);
   --accent-bg: rgba(248, 113, 113, 0.18);
@@ -48,6 +48,33 @@
 
 .term-title { color: var(--text); font-weight: bold; }
 .term-clock { color: var(--accent); }
+.term-sep { color: var(--muted); }
+
+#audio-equalizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.18em;
+  height: 1.6em;
+  margin-top: 0.45em;
+  margin-bottom: 0.15em;
+  flex-shrink: 0;
+}
+
+#audio-equalizer[hidden] { display: none; }
+
+.eq-seg {
+  flex: 1;
+  height: 100%;
+  background: #27272a;
+  transform-origin: bottom center;
+  transform: scaleY(0.14);
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.eq-seg.on {
+  background: var(--accent);
+  box-shadow: 0 0 0.45em var(--accent-glow);
+}
 
 .sys-status-block {
   display: flex;

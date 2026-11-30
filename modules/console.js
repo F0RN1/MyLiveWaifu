@@ -1,48 +1,97 @@
 window.initAssiConsole = function(config, getModeFn) {
   var consoleFeed = document.getElementById('console-feed');
   var pet = document.getElementById('pet-container');
-  var currentTypeInterval = null;
   var activeTextSpan = null;
   var activeFullText = "";
   var lastMsgTime = 0;
   var lastSaidText = "";
 
+  // печать: rAF + страховочный интервал, чтобы не зависеть от троттлинга таймеров
+  var typingToken = 0;
+  var typingTimer = null;
+  var typingRaf = 0;
+
+  function stopTyping(finish) {
+    typingToken++;
+    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+    if (typingRaf) { cancelAnimationFrame(typingRaf); typingRaf = 0; }
+    if (finish && activeTextSpan) activeTextSpan.textContent = activeFullText;
+  }
+
+  function typeInto(span, text) {
+    stopTyping(false);
+    var token = typingToken;
+    var start = 0;
+    var shown = 0;
+
+    function done() {
+      if (token !== typingToken) return;
+      stopTyping(false);
+      span.textContent = text;
+    }
+
+    function step() {
+      if (token !== typingToken) return;
+      var now = performance.now();
+      if (!start) start = now;
+      var speed = Math.max(1, parseInt(config.typeSpeed, 10) || 22);
+      var target = Math.min(text.length, Math.floor((now - start) / speed) + 1);
+      if (target !== shown) {
+        span.textContent = text.slice(0, target);
+        shown = target;
+      }
+      if (target >= text.length) done();
+    }
+
+    function frame() {
+      if (token !== typingToken) return;
+      step();
+      if (token === typingToken) typingRaf = requestAnimationFrame(frame);
+    }
+
+    typingRaf = requestAnimationFrame(frame);
+    typingTimer = setInterval(step, 50);
+  }
+
   function writeToConsole(text, prefix, force) {
     if (!prefix) prefix = "> assi@sys:";
+    if (text === undefined || text === null) return;
+    text = String(text);
+
     var now = Date.now();
     if (!force && (now - lastMsgTime < config.msgCooldownMs)) return;
     lastMsgTime = now;
 
-    if (currentTypeInterval) {
-      clearInterval(currentTypeInterval);
-      if (activeTextSpan) activeTextSpan.textContent = activeFullText;
-    }
+    stopTyping(true);
 
     var cursors = document.querySelectorAll('.cursor');
-    cursors.forEach(function(c) { c.remove(); });
+    for (var c = cursors.length - 1; c >= 0; c--) cursors[c].remove();
 
     var line = document.createElement('div');
     line.className = 'log-line';
-    line.innerHTML = '<span class="log-prefix">' + prefix + '</span><span class="log-text"></span><span class="cursor"></span>';
+
+    var prefixEl = document.createElement('span');
+    prefixEl.className = 'log-prefix';
+    prefixEl.textContent = prefix;
+
+    var textEl = document.createElement('span');
+    textEl.className = 'log-text';
+
+    var cursorEl = document.createElement('span');
+    cursorEl.className = 'cursor';
+
+    line.appendChild(prefixEl);
+    line.appendChild(textEl);
+    line.appendChild(cursorEl);
     consoleFeed.appendChild(line);
 
     while (consoleFeed.children.length > config.maxLogs) {
       consoleFeed.removeChild(consoleFeed.firstChild);
     }
 
-    activeTextSpan = line.querySelector('.log-text');
+    activeTextSpan = textEl;
     activeFullText = text;
-    var idx = 0;
-
-    currentTypeInterval = setInterval(function() {
-      if (idx < text.length) {
-        activeTextSpan.textContent += text.charAt(idx);
-        idx++;
-      } else {
-        clearInterval(currentTypeInterval);
-        currentTypeInterval = null;
-      }
-    }, config.typeSpeed);
+    typeInto(textEl, text);
   }
 
   function spawnParticle(symbol, color, xOffset, yPercent) {
@@ -60,12 +109,14 @@ window.initAssiConsole = function(config, getModeFn) {
   }
 
   function randomFrom(arr) {
-    if (!arr || arr.length === 0) return "";
-    if (arr.length === 1) return arr.at(0);
-    var candidate = arr.at(Math.floor(Math.random() * arr.length));
+    if (!arr) return "";
+    if (typeof arr === 'string') return arr;
+    if (!arr.length) return "";
+    if (arr.length === 1) return arr[0];
+    var candidate = arr[Math.floor(Math.random() * arr.length)];
     var attempts = 0;
     while (candidate === lastSaidText && attempts < 10) {
-      candidate = arr.at(Math.floor(Math.random() * arr.length));
+      candidate = arr[Math.floor(Math.random() * arr.length)];
       attempts++;
     }
     lastSaidText = candidate;
@@ -73,7 +124,7 @@ window.initAssiConsole = function(config, getModeFn) {
   }
 
   function getPhrase(key) {
-    var P = window.ASSI_PHRASES;
+    var P = window.ASSI_PHRASES || {};
     var mode = getModeFn ? getModeFn() : 'tsundere';
     if (mode && P.modes && P.modes[mode] && P.modes[mode][key]) {
       return randomFrom(P.modes[mode][key]);
@@ -81,10 +132,28 @@ window.initAssiConsole = function(config, getModeFn) {
     return randomFrom(P[key]);
   }
 
+  function setTypeSpeed(ms) {
+    var n = parseInt(ms, 10);
+    if (!n || n < 1) return;
+    config.typeSpeed = n;
+    // если строка ещё печатается — продолжаем с текущей позиции и новой скоростью
+    if (typingTimer && activeTextSpan) {
+      var rest = activeFullText.slice(activeTextSpan.textContent.length);
+      if (rest) {
+        var full = activeFullText;
+        activeFullText = rest;
+        typeInto(activeTextSpan, rest);
+        activeFullText = full;
+      }
+    }
+  }
+
   return {
     writeToConsole: writeToConsole,
     spawnParticle: spawnParticle,
     randomFrom: randomFrom,
-    getPhrase: getPhrase
+    getPhrase: getPhrase,
+    setTypeSpeed: setTypeSpeed,
+    stopTyping: stopTyping
   };
 };

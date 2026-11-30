@@ -19,12 +19,13 @@
     if (!track || !track.Title) return;
 
     var artist = track.Artist || 'Unknown Artist';
-    var signature = artist + ' — ' + track.Title;
+    var signature = artist + ' - ' + track.Title;
     if (signature === lastSignature) return;
     lastSignature = signature;
 
-    if (window.assi && window.assi.writeToConsole) {
-      window.assi.writeToConsole('NOW PLAYING: ' + signature, '> AUDIO:', true);
+    var api = window.assi;
+    if (api && api.writeToConsole) {
+      api.writeToConsole('NOW PLAYING: ' + signature, '> AUDIO:', true);
     }
   };
 })();

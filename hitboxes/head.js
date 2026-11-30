@@ -17,6 +17,15 @@
         api.spawnParticle('♥', '#d48c9c', 0, 10);
         api.writeToConsole(api.getPhrase('pat'), "> assi@soft:");
       }
+    },
+    // C: пасхалка — долгое удержание на волосах
+    holdMs: 2500,
+    onHold: function(api, sys) {
+      sys.triggerBlush(4200);
+      if (api.status) api.status.changePatience(8);
+      api.spawnParticle('♥', '#d48c9c', -8, 14);
+      api.spawnParticle('♥', '#d48c9c', 8, 12);
+      api.writeToConsole(api.getPhrase('headHold'), "> assi@quiet:", true);
     }
   });
 

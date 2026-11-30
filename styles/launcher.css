@@ -244,3 +244,23 @@
 .app-del:hover {
   color: #ef4444;
 }
+
+/* карточки, пришедшие с ПК через агент */
+.app-remote {
+  border-style: dashed;
+}
+
+.app-tag {
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.05em 0.35em;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-tag:hover {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.6);
+}
