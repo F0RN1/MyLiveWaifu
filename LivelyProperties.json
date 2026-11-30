@@ -4,11 +4,6 @@
     "value": true,
     "text": "Аудио-визуализатор"
   },
-  "deadMode": {
-    "type": "checkbox",
-    "value": true,
-    "text": "Виджет DEAD MODE"
-  },
   "clock24": {
     "type": "dropdown",
     "value": "24",

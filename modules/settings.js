@@ -3,7 +3,6 @@
 
   var S = window.ASSI_SETTINGS = {
     audioVisualizer: true,
-    deadMode: true,
     clock24: '24',
     petScale: 1,
     typeSpeed: 22,
@@ -52,9 +51,6 @@
         S.clock24 = String(value) === '12' ? '12' : '24';
         if (window.assi && window.assi.updateClock) window.assi.updateClock();
         break;
-      case 'deadMode':
-        S.deadMode = toBool(value);
-        break;
       case 'audioVisualizer':
         S.audioVisualizer = toBool(value);
         var eq = document.getElementById('audio-equalizer');
@@ -78,13 +74,12 @@
     apply('typeSpeed', S.typeSpeed);
     apply('ambientSec', S.ambientSec);
     apply('clock24', S.clock24);
-    apply('deadMode', S.deadMode);
     apply('audioVisualizer', S.audioVisualizer);
   };
 
   // в браузере (без Lively) восстанавливаем последние значения
   window.addEventListener('load', function () {
-    var keys = ['petScale', 'typeSpeed', 'ambientSec', 'clock24', 'deadMode', 'audioVisualizer'];
+    var keys = ['petScale', 'typeSpeed', 'ambientSec', 'clock24', 'audioVisualizer'];
     for (var i = 0; i < keys.length; i++) {
       try {
         var raw = localStorage.getItem('assi_setting_' + keys[i]);
