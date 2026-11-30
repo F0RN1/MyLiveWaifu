@@ -56,8 +56,9 @@ window.addEventListener('DOMContentLoaded', function() {
   statusApi = window.initAssiStatus ? window.initAssiStatus(fullApi) : null;
   fullApi.status = statusApi;
 
-  // --- хитбоксы и лаунчер ---
+  // --- хитбоксы, дропзона и лаунчер ---
   if (window.initAssiHitboxes) window.initAssiHitboxes(fullApi);
+  if (window.initAssiDropzone) window.initAssiDropzone(fullApi);
   if (window.initAssiLauncher) window.initAssiLauncher(fullApi);
 
   // --- реплика при старте ---

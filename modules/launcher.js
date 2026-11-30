@@ -58,6 +58,9 @@ window.initAssiLauncher = function(api) {
   }
   setInterval(syncRemote, 10000);
   syncRemote();
+  // точка мгновенного синка: дропзона зовёт её после «Поймала!»,
+  // чтобы карточка появилась сразу, а не через 10 секунд
+  window.ASSI_LAUNCHER_SYNC = syncRemote;
 
   function launchRemote(app) {
     api.writeToConsole('LAUNCH: ' + app.name, '> APPS_RUN:', true);
@@ -227,7 +230,11 @@ window.initAssiLauncher = function(api) {
     if (apps.length === 0 && remoteApps.length === 0) {
       var hint = document.createElement('div');
       hint.className = 'launcher-drop-hint';
-      hint.textContent = 'Нажми + и добавь ссылку (steam://...), либо ПКМ по ярлыку → Отправить → Assi';
+      hint.textContent = 'Лаунчер пуст. Нажми games в терминале — и тащи ярлыки прямо на меня, я поймаю. Работает и ПКМ по ярлыку → Отправить → Assi.';
+      hint.title = 'Включить режим ловли ярлыков';
+      hint.addEventListener('click', function() {
+        if (window.assiDropzone) window.assiDropzone.show();
+      });
       grid.appendChild(hint);
       return;
     }

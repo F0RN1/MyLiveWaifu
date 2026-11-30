@@ -177,11 +177,24 @@ window.initAssiStatus = function(api) {
     games: {
       label: 'games',
       getText: function() {
+        // режим ловли ярлыков активен — показываем это на плашке
+        if (window.assiDropzone && window.assiDropzone.isActive()) return '[ catching... ]';
         var g = gamesList[gameIdx];
         return g ? '[ ' + g.name + ' v' + g.version + ' ]' : '[ n/a ]';
       },
-      getClass: function() { return 'sys-val active'; },
+      getClass: function() {
+        if (window.assiDropzone && window.assiDropzone.isActive()) return 'sys-val danger';
+        return 'sys-val active';
+      },
       onClick: function() {
+        // кнопка games включает/выключает режим ловли ярлыков:
+        // Асси раскрывает приёмник поверх себя, ярлыки тащим прямо на неё
+        if (window.assiDropzone) {
+          window.assiDropzone.toggle();
+          refresh();
+          return;
+        }
+        // резерв: старое поведение — листать список игр
         gameIdx = (gameIdx + 1) % gamesList.length;
         storeSet('assi_game_idx', String(gameIdx));
         var g = gamesList[gameIdx];
