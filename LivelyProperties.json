@@ -4,6 +4,11 @@
     "value": true,
     "text": "Аудио-визуализатор"
   },
+  "deadMode": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Виджет DEAD MODE"
+  },
   "clock24": {
     "type": "dropdown",
     "value": "24",
@@ -13,25 +18,25 @@
   "petScale": {
     "type": "slider",
     "value": 1,
-    "step": 0.05,
     "min": 0.5,
     "max": 1.6,
+    "tick": 23,
     "text": "Размер персонажа"
   },
   "typeSpeed": {
     "type": "slider",
     "value": 22,
-    "step": 1,
     "min": 8,
     "max": 90,
+    "tick": 83,
     "text": "Скорость печати, мс"
   },
   "ambientSec": {
     "type": "slider",
     "value": 45,
-    "step": 5,
     "min": 15,
     "max": 180,
-    "text": "Интервал фраз, с"
+    "tick": 34,
+    "text": "Пауза между репликами, с"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "AppVersion": "2.0.7.0",
+  "Title": "LIFE.LOG — Assi",
+  "Thumbnail": "thumbnail.png",
+  "Preview": "thumbnail.png",
+  "Desc": "LIFE.LOG: живая Асси на рабочем столе — видео-фон, живая консоль, виджет DEAD MODE, реакции на клики и музыку.",
+  "Author": "Forni",
+  "License": "personal",
+  "Contact": "https://github.com/F0RN1/MyLiveWaifu",
+  "Type": 1,
+  "Arguments": "--audio --system-nowplaying",
+  "FileName": "index.html"
+}
