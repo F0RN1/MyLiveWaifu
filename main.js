@@ -61,10 +61,6 @@ window.addEventListener('DOMContentLoaded', function() {
   if (window.initAssiDropzone) window.initAssiDropzone(fullApi);
   if (window.initAssiLauncher) window.initAssiLauncher(fullApi);
 
-  // --- слой лица и глаза (upgrade: эмоции, моргание, взгляд) ---
-  if (window.initAssiFace) window.initAssiFace();
-  if (window.initAssiEyes) window.initAssiEyes();
-
   // --- реплика при старте ---
   setTimeout(function() {
     consoleApi.writeToConsole(P.boot, "> assi@sys:", true);
