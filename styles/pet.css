@@ -16,19 +16,39 @@
   cursor: pointer;
 }
 
-#pet-img {
+#pet-layers {
+  position: relative;
   width: 100%;
-  height: auto;
-  display: block;
   transform-origin: bottom center;
   animation: idleBreathe 3.4s ease-in-out infinite;
   filter: url(#jelly-liquify) brightness(calc(1 + var(--audio, 0) * 0.25));
+  will-change: transform;
+}
+
+.pet-layer {
+  display: block;
+  width: 100%;
+  height: auto;
   pointer-events: none;
+  will-change: transform;
+}
+
+.pet-layer-body {
+  position: relative;
+  transform-origin: bottom center;
+}
+
+.pet-layer-hair,
+.pet-layer-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 50% 55%;
 }
 
 @keyframes idleBreathe {
   0%, 100% { transform: scaleY(1) rotate(0deg); }
-  50% { transform: scaleY(1.015) rotate(0.35deg); }
+  50% { transform: scaleY(1.012) rotate(0.3deg); }
 }
 
 #pet-container.blush-state {
@@ -60,7 +80,7 @@
   transform: translateY(45px) rotate(-2.5deg) !important;
   filter: brightness(0.65) !important;
 }
-.afk-sleep #pet-img { animation: sleepBreathe 5.5s ease-in-out infinite !important; }
+.afk-sleep #pet-layers { animation: sleepBreathe 5.5s ease-in-out infinite !important; }
 
 @keyframes sleepBreathe {
   0%, 100% { transform: scaleY(1); }

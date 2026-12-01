@@ -75,7 +75,11 @@
 
     <div id="pet-container">
       <div id="hitboxes-layer"></div>
-      <img id="pet-img" src="assets/character.png" alt="Assi">
+      <div id="pet-layers">
+        <img id="pet-img" class="pet-layer pet-layer-body" src="assets/layer-body.png" alt="Assi" draggable="false">
+        <img class="pet-layer pet-layer-hair" src="assets/layer-hair.png" alt="" draggable="false">
+        <img class="pet-layer pet-layer-head" src="assets/layer-head.png" alt="" draggable="false">
+      </div>
     </div>
   </div>
 
@@ -106,6 +110,7 @@
   <script src="modules/launcher.js"></script>
   <script src="modules/dropzone.js"></script>
   <script src="modules/system.js"></script>
+  <script src="modules/motion.js"></script>
   <script src="main.js"></script>
 
 </body>

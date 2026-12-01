@@ -3,7 +3,7 @@
   // медленно нарастает (низкий stiffness) и долго колышется (высокий damping)
   window.ASSI_ZONES.push({
     id: 'chest',
-    top: 38, left: 26, width: 41, height: 21,
+    top: 29, left: 28, width: 41, height: 21,
     pullable: true, maxPull: 38, radiusMult: 0.34,
     spring: { stiffness: 0.06, damping: 0.88 },
     onClick: function(api, sys) {

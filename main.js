@@ -60,6 +60,7 @@ window.addEventListener('DOMContentLoaded', function() {
   if (window.initAssiHitboxes) window.initAssiHitboxes(fullApi);
   if (window.initAssiDropzone) window.initAssiDropzone(fullApi);
   if (window.initAssiLauncher) window.initAssiLauncher(fullApi);
+  if (window.initAssiMotion) window.initAssiMotion();
 
   // --- реплика при старте ---
   setTimeout(function() {
