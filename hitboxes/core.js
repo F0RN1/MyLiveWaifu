@@ -29,6 +29,9 @@ window.initAssiHitboxes = function(api) {
   var activePullZone = null;
   var currentMaxPull = 38;
   var currentRadiusMult = 0.34;
+  // п.6: пружина теперь настраивается на каждую зону (zone.spring)
+  var currentStiffness = 0.09;
+  var currentDamping = 0.84;
   var pullStartX = 0;
   var pullStartY = 0;
   var pullAnchor = { x: 0.5, y: 0.5 };
@@ -36,6 +39,8 @@ window.initAssiHitboxes = function(api) {
   var pullVel = { x: 0, y: 0 };
   var pullSpoken = false;
   var wasPulled = false;
+  // п.5: троттлинг обновления карты смещения во время спринга
+  var filterRefreshTick = true;
 
   var dispMapImg = document.getElementById('disp-map-img');
   var dispMapNode = document.getElementById('disp-map-node');
@@ -89,10 +94,9 @@ window.initAssiHitboxes = function(api) {
 
   function updateLiquifyFilter() {
     if (!isPulling && isAnimatingSpring) {
-      var stiffness = 0.09;
-      var damping = 0.84;
-      pullVel.x = (pullVel.x - pullOffset.x * stiffness) * damping;
-      pullVel.y = (pullVel.y - pullOffset.y * stiffness) * damping;
+      // п.6: жёсткость/затухание берутся из параметров активной зоны
+      pullVel.x = (pullVel.x - pullOffset.x * currentStiffness) * currentDamping;
+      pullVel.y = (pullVel.y - pullOffset.y * currentStiffness) * currentDamping;
       pullOffset.x += pullVel.x;
       pullOffset.y += pullVel.y;
 
@@ -129,8 +133,14 @@ window.initAssiHitboxes = function(api) {
 
       mapCtx.fillStyle = grad;
       mapCtx.fillRect(0, 0, w, h);
-      if (dispMapImg) dispMapImg.setAttribute('href', mapCanvas.toDataURL());
-      if (dispMapNode) dispMapNode.setAttribute('scale', (maxShift * 1.4).toFixed(1));
+      // п.5 (оптимизация): toDataURL каждый кадр — самая дорогая операция
+      // эффект-фильтра. Во время спринга карта смещения меняется слабо,
+      // обновляем её через кадр, визуальная разница незаметна.
+      filterRefreshTick = !filterRefreshTick;
+      if (isPulling || filterRefreshTick) {
+        if (dispMapImg) dispMapImg.setAttribute('href', mapCanvas.toDataURL());
+        if (dispMapNode) dispMapNode.setAttribute('scale', (maxShift * 1.4).toFixed(1));
+      }
     }
 
     if (isPulling || isAnimatingSpring) {
@@ -231,6 +241,10 @@ window.initAssiHitboxes = function(api) {
           activePullZone = zone;
           currentMaxPull = zone.maxPull || 38;
           currentRadiusMult = zone.radiusMult || 0.34;
+          // п.6: каждая зона тянет «по-своему»
+          var sp = zone.spring || {};
+          currentStiffness = sp.stiffness || 0.09;
+          currentDamping = sp.damping || 0.84;
           pullStartX = e.clientX;
           pullStartY = e.clientY;
           pullSpoken = false;

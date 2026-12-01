@@ -1,4 +1,5 @@
 (function() {
+  // п.6: щёки — маленький пулл, упругая быстрая пружина («щёлк» и вернулась)
   var hairPat = 0;
 
   window.ASSI_ZONES.push({
@@ -33,6 +34,7 @@
     id: 'face',
     top: 20, left: 36, width: 22, height: 10,
     pullable: true, maxPull: 14, radiusMult: 0.22,
+    spring: { stiffness: 0.13, damping: 0.78 },
     onClick: function(api, sys) {
       sys.triggerBlush(1800);
       api.spawnParticle('!', '#d48c9c', 0, 18);

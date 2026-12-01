@@ -1,10 +1,12 @@
 (function() {
+  // п.6: бёдра — средний пулл, упруго-вязкая пружина между «щёкой» и «грудью»
   var thighPat = 0;
 
   window.ASSI_ZONES.push({
     id: 'hips',
     top: 73, left: 26, width: 44, height: 27,
-    pullable: true, maxPull: 38, radiusMult: 0.36,
+    pullable: true, maxPull: 30, radiusMult: 0.30,
+    spring: { stiffness: 0.08, damping: 0.82 },
     onClick: function(api, sys) {
       sys.triggerBlush(2200);
       api.spawnParticle('♥', '#d48c9c', -18, 65);
