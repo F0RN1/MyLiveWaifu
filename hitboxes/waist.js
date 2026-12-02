@@ -3,7 +3,7 @@
 
   window.ASSI_ZONES.push({
     id: 'waist',
-    top: 50, left: 31, width: 36, height: 14,
+    top: 56, left: 29, width: 38, height: 14,
     pullable: false,
     onClick: function(api) {
       api.writeToConsole(api.getPhrase('waistClick'), "> assi@sys:");

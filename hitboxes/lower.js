@@ -4,7 +4,7 @@
 
   window.ASSI_ZONES.push({
     id: 'hips',
-    top: 64, left: 27, width: 46, height: 18,
+    top: 70, left: 27, width: 48, height: 18,
     pullable: true, maxPull: 30, radiusMult: 0.30,
     spring: { stiffness: 0.08, damping: 0.82 },
     onClick: function(api, sys) {
@@ -22,7 +22,7 @@
 
   window.ASSI_ZONES.push({
     id: 'innerThighs',
-    top: 80, left: 44, width: 12, height: 8, zIndex: 18,
+    top: 86, left: 44, width: 12, height: 9, zIndex: 18,
     pullable: false,
     onClick: function(api, sys) {
       var isSoft = sys.getMode() === 'soft';
