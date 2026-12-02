@@ -87,7 +87,7 @@
   window.initAssiMotion = function () {
     head = document.querySelector('.pet-layer-head');
     hair = document.querySelector('.pet-layer-hair');
-    body = document.querySelector('.pet-layer-body');
+    body = null; // body — дубль слоя кожи (layer-skin), его не двигаем, иначе двойной контур
     if (!head && !hair && !body) return;
 
     lastMove = performance.now() - 5000; // стартуем в idle-покачивании

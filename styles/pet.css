@@ -34,6 +34,13 @@
 }
 
 .pet-layer-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: bottom center;
+}
+
+.pet-layer-skin {
   position: relative;
   transform-origin: bottom center;
 }
