@@ -82,6 +82,12 @@
   letter-spacing: 0.06em;
 }
 
+.launcher-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
 .launcher-add-btn {
   color: var(--muted);
   font-weight: bold;

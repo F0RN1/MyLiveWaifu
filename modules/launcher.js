@@ -58,6 +58,60 @@ window.initAssiLauncher = function(api) {
   }
   setInterval(syncRemote, 10000);
   syncRemote();
+
+  // === ИМПОРТ ИЗ STEAM (кнопка в шапке + авто-обновление раз в 5 минут) ===
+  function steamImport(silent) {
+    if (!window.fetch) return;
+    fetch(AGENT_URL + '/steam_import')
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) {
+        try { localStorage.setItem('assi_steam_ts', String(Date.now())); } catch (e) { /* noop */ }
+        if (!d || !d.ok) return;
+        if (!silent && d.imported > 0) {
+          api.writeToConsole('Steam: новых игр — ' + d.imported, '> APPS_SYS:', true);
+        }
+        syncRemote();
+      })
+      .catch(function() { /* агент не запущен */ });
+  }
+
+  function autoSteamImport() {
+    var ts = 0;
+    try { ts = parseInt(localStorage.getItem('assi_steam_ts') || '0', 10) || 0; } catch (e) { ts = 0; }
+    if (Date.now() - ts > 300000) steamImport(true);
+  }
+
+  var steamBtn = document.getElementById('launcher-steam-btn');
+  if (steamBtn) {
+    steamBtn.addEventListener('click', function() {
+      steamBtn.textContent = '…';
+      fetch(AGENT_URL + '/steam_import')
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) {
+          try { localStorage.setItem('assi_steam_ts', String(Date.now())); } catch (e) { /* noop */ }
+          steamBtn.textContent = '⟳';
+          if (d && d.ok) {
+            api.writeToConsole('Steam: импорт — ' + (d.imported || 0) + ' новых', '> APPS_SYS:', true);
+            syncRemote();
+          } else {
+            api.writeToConsole('Steam: агент не ответил', '> APPS_ERR:', true);
+          }
+        })
+        .catch(function() {
+          steamBtn.textContent = '⟳';
+          api.writeToConsole('Steam: агент не запущен (server/agent.py)', '> APPS_ERR:', true);
+        });
+    });
+  }
+
+  // === КОЛЕСО МЫШИ: прокрутка списка (в Lively колесо не всегда доходит до контейнера) ===
+  grid.addEventListener('wheel', function(e) {
+    if (grid.scrollHeight <= grid.clientHeight) return;
+    e.preventDefault();
+    var step = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * grid.clientHeight : e.deltaY);
+    grid.scrollTop += step;
+  }, { passive: false });
+
   // точка мгновенного синка: дропзона зовёт её после «Поймала!»,
   // чтобы карточка появилась сразу, а не через 10 секунд
   window.ASSI_LAUNCHER_SYNC = syncRemote;
@@ -131,6 +185,7 @@ window.initAssiLauncher = function(api) {
       trigger.textContent = '/\\';
       renderApps();
       syncRemote();
+      autoSteamImport();
     } else {
       win.classList.add('closed');
       trigger.classList.remove('active');
