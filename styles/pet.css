@@ -19,32 +19,37 @@
 #pet-layers {
   position: relative;
   width: 100%;
+  aspect-ratio: 976 / 1147;   /* кадр персонажа — как у исходных PNG */
   transform-origin: bottom center;
   animation: idleBreathe 3.4s ease-in-out infinite;
   filter: url(#jelly-liquify) brightness(calc(1 + var(--audio, 0) * 0.25));
   will-change: transform;
 }
 
+/* ===== СЛОИ ПЕРСОНАЖА =====
+   Все координаты — в процентах от кадра 976×1147 (это 100% / 100%).
+   left/top   — где левый верхний угол картинки относительно кадра;
+   width      — ширина картинки относительно кадра (height подстраивается сам).
+   Полнокадровые слои (arm-l, arm-r, shirt, neck) стоят в 0/0 на 100%.
+   Порядок слоёв = порядок тегов в index.html: что ниже в разметке — то сверху.
+   Правишь тут → сохраняешь → F5 в браузере, пересобирать PNG не нужно.
+   Пересчёт: пиксель_в_кадре / 976 * 100 (по X), пиксель / 1147 * 100 (по Y). */
+
 .pet-layer {
+  position: absolute;
   display: block;
-  width: 100%;
   height: auto;
   pointer-events: none;
   will-change: transform;
 }
 
-.pet-layer-body {
-  position: relative;
-  transform-origin: bottom center;
-}
-
-.pet-layer-hair,
-.pet-layer-head {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 50% 55%;
-}
+#pet-hair  { left: 33.197%; top: 8.108%; width: 31.967%; transform-origin: 50% 60%; }
+#pet-leg   { left: 25.820%; top: 78.553%; width: 50.307%; }
+#pet-arm-l { left: 0%;      top: 0%;     width: 100%; }
+#pet-arm-r { left: 0%;      top: 0%;     width: 100%; }
+#pet-shirt { left: 0%;      top: 0%;     width: 100%; }
+#pet-neck  { left: 0%;      top: 0%;     width: 100%; }
+#pet-head  { left: 33.094%; top: 8.108%; width: 32.172%; transform-origin: 50% 55%; }
 
 @keyframes idleBreathe {
   0%, 100% { transform: scaleY(1) rotate(0deg); }

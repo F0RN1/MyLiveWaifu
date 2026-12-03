@@ -76,9 +76,14 @@
     <div id="pet-container">
       <div id="hitboxes-layer"></div>
       <div id="pet-layers">
-        <img id="pet-img" class="pet-layer pet-layer-body" src="assets/layer-body.png" alt="Assi" draggable="false">
-        <img class="pet-layer pet-layer-hair" src="assets/layer-hair.png" alt="" draggable="false">
-        <img class="pet-layer pet-layer-head" src="assets/layer-head.png" alt="" draggable="false">
+        <!-- порядок важен: снизу вверх. Координаты — в styles/pet.css, блок «СЛОИ ПЕРСОНАЖА» -->
+        <img id="pet-hair"  class="pet-layer pet-layer-hair" src="assets/parts/hair.png"  alt="" draggable="false">
+        <img id="pet-leg"   class="pet-layer" src="assets/parts/leg.png"   alt="" draggable="false">
+        <img id="pet-arm-l" class="pet-layer" src="assets/parts/arm-l.png" alt="" draggable="false">
+        <img id="pet-arm-r" class="pet-layer" src="assets/parts/arm-r.png" alt="" draggable="false">
+        <img id="pet-shirt" class="pet-layer" src="assets/parts/shirt.png" alt="" draggable="false">
+        <img id="pet-neck"  class="pet-layer" src="assets/parts/neck.png"  alt="" draggable="false">
+        <img id="pet-head"  class="pet-layer pet-layer-head" src="assets/parts/head.png" alt="Assi" draggable="false">
       </div>
     </div>
   </div>
