@@ -48,7 +48,7 @@
 
   window.ASSI_ZONES.push({
     id: 'neck',
-    top: 27, left: 45, width: 11, height: 6, zIndex: 17,
+    top: 33.6, left: 43.6, width: 10, height: 5.4, zIndex: 17,
     pullable: false,
     holdMs: 650,
     onClick: function(api, sys) {
