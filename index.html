@@ -51,7 +51,6 @@
         <span class="launcher-title">APPS.LAUNCHER</span>
         <span class="launcher-tools">
           <span class="launcher-add-btn" id="launcher-steam-btn" title="Обновить список из Steam">⟳</span>
-          <span class="launcher-add-btn" id="launcher-add-toggle" title="Добавить игру">+</span>
         </span>
       </div>
 
@@ -79,8 +78,10 @@
     <div id="pet-container">
       <div id="hitboxes-layer"></div>
       <div id="pet-layers">
-        <!-- персонаж — единая картинка: основа + волосы + голова, без стыков -->
-        <img id="pet-img" class="pet-layer" src="assets/character.png" alt="Assi" draggable="false">
+        <!-- порядок важен: снизу вверх. Координаты — в styles/pet.css, блок «СЛОИ ПЕРСОНАЖА» -->
+        <img id="pet-hair" class="pet-layer pet-layer-hair" src="assets/parts/hair.png" alt="" draggable="false">
+        <img id="pet-base" class="pet-layer" src="assets/parts/base.png" alt="Assi" draggable="false">
+        <img id="pet-head" class="pet-layer pet-layer-head" src="assets/parts/head.png" alt="" draggable="false">
       </div>
     </div>
   </div>
@@ -110,7 +111,7 @@
   <script src="hitboxes/waist.js"></script>
   <script src="hitboxes/lower.js"></script>
 
-  <script src="modules/launcher.js?v=2"></script>
+  <script src="modules/launcher.js?v=3"></script>
   <script src="modules/dropzone.js"></script>
   <script src="modules/system.js"></script>
   <script src="modules/motion.js"></script>

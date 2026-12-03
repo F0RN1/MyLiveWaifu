@@ -26,18 +26,23 @@
   will-change: transform;
 }
 
-/* ===== ПЕРСОНАЖ =====
-   Одна картинка assets/character.png (976×1147): основа + волосы + голова.
-   Слои из assets/parts/ и страница layeredit.html оставлены на будущее —
-   для физики нужен отдельный слой кожи, иначе на стыках дыры. */
+/* ===== СЛОИ ПЕРСОНАЖА =====
+   Три обрезанных PNG из assets/parts/: волосы (312×325), тело (основа, 526×1042),
+   голова (314×329). Координаты в % от кадра 976×1147: px / 976 * 100 (left, width),
+   px / 1147 * 100 (top). Порядок тегов в index.html = порядок наложения. */
 
 .pet-layer {
-  display: block;
-  width: 100%;
+  position: absolute;
   height: auto;
   pointer-events: none;
   will-change: transform;
 }
+
+#pet-base { left: 22.131%; top: 29.032%; width: 53.893%; }
+
+#pet-hair { left: 33.197%; top: 8.109%; width: 31.967%; transform-origin: 50% 60%; }
+
+#pet-head { left: 33.094%; top: 8.109%; width: 32.172%; transform-origin: 50% 55%; }
 
 @keyframes idleBreathe {
   0%, 100% { transform: scaleY(1) rotate(0deg); }
