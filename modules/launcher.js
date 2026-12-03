@@ -129,6 +129,7 @@ window.initAssiLauncher = function(api) {
       win.classList.remove('closed');
       trigger.classList.add('active');
       trigger.textContent = '/\\';
+      renderApps();
       syncRemote();
     } else {
       win.classList.add('closed');
@@ -224,6 +225,23 @@ window.initAssiLauncher = function(api) {
     btnDelCancel.addEventListener('click', closeDeleteConfirm);
   }
 
+  // иконка приложения: картинка от агента или буква-заглушка
+  function makeIcon(app) {
+    var box = document.createElement('span');
+    box.className = 'app-icon';
+    if (app.icon) {
+      var img = document.createElement('img');
+      img.src = app.icon;
+      img.alt = '';
+      img.draggable = false;
+      box.appendChild(img);
+    } else {
+      box.className += ' app-icon-letter';
+      box.textContent = (app.name || '?').trim().charAt(0).toUpperCase();
+    }
+    return box;
+  }
+
   function renderApps() {
     grid.innerHTML = '';
 
@@ -304,6 +322,7 @@ window.initAssiLauncher = function(api) {
         dragSourceIdx = -1;
       });
 
+      item.appendChild(makeIcon(app));
       item.appendChild(title);
       item.appendChild(del);
       grid.appendChild(item);
@@ -332,6 +351,7 @@ window.initAssiLauncher = function(api) {
         askLaunch(app.name, function() { launchRemote(app); });
       });
 
+      item.appendChild(makeIcon(app));
       item.appendChild(title);
       item.appendChild(tag);
       grid.appendChild(item);
@@ -369,4 +389,9 @@ window.initAssiLauncher = function(api) {
   }
 
   renderApps();
+
+  // dev-хук: index.html#launcher открывает шторку сразу (для проверок в headless)
+  if (window.location.hash.indexOf('launcher') > -1) {
+    setTimeout(function() { trigger.click(); }, 500);
+  }
 };

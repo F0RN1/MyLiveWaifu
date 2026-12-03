@@ -13,7 +13,9 @@
 # Список хранится в launcher_apps.json рядом с этим файлом.
 # ============================================================
 
+import base64
 import hashlib
+import io
 import json
 import os
 import re
@@ -28,8 +30,30 @@ START_CMD = r"C:\Server\start.bat" # Путь к скрипту запуска �
 STOP_CMD = ""                      # Оставь пустым для авто-остановки по PROCESS_NAME
 
 APPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launcher_apps.json")
+ICONS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launcher_icons.json")
 
 STEAM_LIBRARY_FALLBACK = r"C:\Program Files (x86)\Steam\steamapps"
+STEAM_CACHE = r"C:\Program Files (x86)\Steam\appcache\librarycache"
+
+# записи Steam, которые в лаунчере не нужны (runtime/redistributables/утилиты)
+JUNK_PATTERNS = [
+    r"steamworks common redistributables",
+    r"^proton(\s|-)experimental$",
+    r"^steam linux runtime",
+    r"^steamvr$",
+    r"^steam audio",
+    r"^wallpaper alive$",
+    r"^steamworks sdk$",
+    r"^steam cloud",
+]
+
+
+def is_junk_name(name):
+    low = (name or "").strip().lower()
+    for pat in JUNK_PATTERNS:
+        if re.search(pat, low):
+            return True
+    return False
 
 
 # ------------------- хранилище лаунчера -------------------
@@ -57,18 +81,156 @@ def app_id(url):
     return hashlib.md5(url.encode("utf-8")).hexdigest()[:10]
 
 
-def add_app(name, url, kind="url", args=""):
-    if not name or not url:
-        return None
-    apps = load_apps()
+def find_app(apps, name=None, url=None):
+    """Поиск по url или по имени (без регистра и лишних пробелов)."""
+    nl = (name or "").strip().lower()
     for a in apps:
-        if a.get("url") == url:
-            return a  # уже есть — дубликат не создаём
+        if url and a.get("url") == url:
+            return a
+        if nl and (a.get("name") or "").strip().lower() == nl:
+            return a
+    return None
+
+
+def add_app(name, url, kind="url", args=""):
+    """Вернёт (entry, created). entry=None — мусор или пустые поля."""
+    if not name or not url or is_junk_name(name):
+        return None, False
+    apps = load_apps()
+    found = find_app(apps, name=name, url=url)
+    if found:
+        return found, False
     entry = {"id": app_id(url + name), "name": name.strip(), "url": url.strip(),
              "kind": kind, "args": args or ""}
     apps.append(entry)
     save_apps(apps)
-    return entry
+    return entry, True
+
+
+# ------------------- иконки приложений -------------------
+
+def load_icons():
+    try:
+        with open(ICONS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_icons(icons):
+    try:
+        with open(ICONS_FILE, "w", encoding="utf-8") as f:
+            json.dump(icons, f)
+    except Exception as e:
+        print("save_icons failed:", e)
+
+
+def _png_b64_from_file(path, size=64):
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((size, size))
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        return base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+
+def steam_icon_b64(url):
+    """Иконка Steam-игры из локального кэша клиента."""
+    m = re.search(r"rungameid/(\d+)", url or "")
+    if not m:
+        return ""
+    appid = m.group(1)
+    base = os.path.join(STEAM_CACHE, appid)
+    for fn in ("logo.png", "library_600x900.jpg", "header.jpg"):
+        p = os.path.join(base, fn)
+        if os.path.isfile(p):
+            b = _png_b64_from_file(p)
+            if b:
+                return b
+    # запасной вариант — маленький hash.jpg (иконка 32x32 из старого кэша Steam)
+    if os.path.isdir(base):
+        try:
+            smalls = sorted(
+                (os.path.getsize(os.path.join(base, f)), os.path.join(base, f))
+                for f in os.listdir(base) if f.lower().endswith(".jpg")
+            )
+            for size, p in smalls:
+                if size < 8000:
+                    b = _png_b64_from_file(p)
+                    if b:
+                        return b
+        except Exception:
+            pass
+    return ""
+
+
+def exe_icons_batch(pairs):
+    """pairs = [(id, exe_path)] → {id: base64 png}. Один вызов PowerShell на пачку."""
+    if not pairs or os.name != "nt":
+        return {}
+    items = ",".join(
+        "@{id='%s';path='%s'}" % (str(i).replace("'", "''"), str(p).replace("'", "''"))
+        for i, p in pairs
+    )
+    ps = (
+        "Add-Type -AssemblyName System.Drawing;"
+        "$res=@{};"
+        "foreach($p in @(%s)){"
+        " try{$i=[System.Drawing.Icon]::ExtractAssociatedIcon($p.path);"
+        " if($i){$b=$i.ToBitmap();$ms=New-Object System.IO.MemoryStream;"
+        "$b.Save($ms,[System.Drawing.Imaging.ImageFormat]::Png);"
+        "$res[$p.id]=[Convert]::ToBase64String($ms.ToArray());$b.Dispose()}}catch{}};"
+        "$res|ConvertTo-Json -Compress" % items
+    )
+    try:
+        out = subprocess.check_output(["powershell", "-NoProfile", "-Command", ps],
+                                      text=True, timeout=60)
+        data = json.loads(out or "{}")
+        return data if isinstance(data, dict) else {}
+    except Exception as e:
+        print("exe_icons_batch failed:", e)
+        return {}
+
+
+def with_icons(apps):
+    """Дополнить список полем icon (data-uri png), кэшируя по id."""
+    icons = load_icons()
+    changed = False
+    exe_queue = []
+    for a in apps:
+        key = a.get("id") or app_id(a.get("url", ""))
+        if icons.get(key):
+            continue
+        url = a.get("url", "")
+        if url.startswith("steam://rungameid/"):
+            b = steam_icon_b64(url)
+            icons[key] = b
+            changed = True
+        elif a.get("kind") == "exe" and url.lower().endswith(".exe") and os.path.isfile(url):
+            exe_queue.append((key, url))
+        else:
+            icons[key] = ""
+            changed = True
+    if exe_queue:
+        got = exe_icons_batch(exe_queue)
+        for key, _p in exe_queue:
+            icons[key] = got.get(key, "")
+        changed = True
+    if changed:
+        save_icons(icons)
+    out = []
+    for a in apps:
+        b = dict(a)
+        key = a.get("id") or app_id(a.get("url", ""))
+        b64 = icons.get(key) or ""
+        if b64:
+            b["icon"] = "data:image/png;base64," + b64
+        out.append(b)
+    return out
 
 
 # ------------------- разбор ярлыков Windows -------------------
@@ -118,7 +280,7 @@ def add_file(path):
     if lower.endswith(".url"):
         url = parse_url_file(path)
         if url:
-            return add_app(name, url, kind="url")
+            return add_app(name, url, kind="url")[0]
 
     elif lower.endswith(".lnk"):
         target, arguments = resolve_lnk(path)
@@ -126,8 +288,8 @@ def add_file(path):
             # Ярлык на Steam-игру (steam.exe -applaunch <id>) превращаем в URI
             m = re.search(r"-applaunch\s+(\d+)", arguments or "")
             if "steam.exe" in os.path.basename(target).lower() and m:
-                return add_app(name, "steam://rungameid/" + m.group(1), kind="url")
-            return add_app(name, target, kind="exe", args=arguments or "")
+                return add_app(name, "steam://rungameid/" + m.group(1), kind="url")[0]
+            return add_app(name, target, kind="exe", args=arguments or "")[0]
     return None
 
 
@@ -234,12 +396,13 @@ class AgentHandler(BaseHTTPRequestHandler):
             start_server()
             self._send(200, "restarted")
         elif self.path == "/apps":
-            self._send_json(200, {"ok": True, "apps": load_apps()})
+            self._send_json(200, {"ok": True, "apps": with_icons(load_apps())})
         elif self.path == "/steam_import":
             games = scan_steam()
             count = 0
             for g in games:
-                if add_app(g["name"], g["url"], kind="url"):
+                entry, created = add_app(g["name"], g["url"], kind="url")
+                if created:
                     count += 1
             self._send_json(200, {"ok": True, "imported": count})
         else:
@@ -248,8 +411,8 @@ class AgentHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/add":
             data = self._read_json()
-            entry = add_app(data.get("name", ""), data.get("url", ""),
-                            kind=data.get("kind", "url"), args=data.get("args", ""))
+            entry, _created = add_app(data.get("name", ""), data.get("url", ""),
+                                      kind=data.get("kind", "url"), args=data.get("args", ""))
             self._send_json(200, {"ok": bool(entry), "app": entry})
 
         elif self.path == "/add_files":
