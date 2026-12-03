@@ -1,0 +1,142 @@
+/* styles/layeredit.css — страница подгонки стыков слоёв персонажа (dev-инструмент) */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0d12;
+  color: #cfe6f5;
+  font: 13px/1.45 Consolas, "Courier New", monospace;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0 320px 0 0;
+  overflow: auto;
+  background:
+    linear-gradient(#141821 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #141821 1px, transparent 1px) 0 0 / 24px 24px,
+    #0b0d12;
+}
+
+#scaler { position: relative; }
+
+#stage {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: 976px;
+  height: 1147px;
+  transform-origin: top left;
+  background: rgba(255, 255, 255, 0.03);
+  outline: 1px dashed rgba(125, 211, 252, 0.35);
+}
+
+.lay {
+  position: absolute;
+  display: block;
+  user-select: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+body.no-outline .lay { outline: none; }
+.lay.selected { outline: 1px solid #f472b6; }
+.lay:hover { outline: 1px dashed #7dd3fc; }
+.lay.dragging { cursor: grabbing; }
+
+.lay.hidden { display: none; }
+
+#panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 320px;
+  padding: 14px;
+  overflow-y: auto;
+  background: #0e1117;
+  border-left: 1px solid #1f2733;
+}
+
+#panel h1 { margin: 0 0 8px; font-size: 15px; color: #f472b6; }
+
+.hint { margin: 0 0 12px; color: #7c8b9c; font-size: 12px; }
+.hint b { color: #cfe6f5; }
+
+.layer-row {
+  display: grid;
+  grid-template-columns: 14px 1fr 58px 58px 52px;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.layer-row.selected { border-color: #f472b6; background: rgba(244, 114, 182, 0.07); }
+
+.layer-row .name { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-row .name:hover { color: #7dd3fc; }
+
+.layer-row input[type="number"] {
+  width: 100%;
+  padding: 2px 4px;
+  background: #131923;
+  color: #cfe6f5;
+  border: 1px solid #222c3a;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+  text-align: right;
+}
+
+.layer-row input[type="checkbox"] { margin: 0; }
+
+.row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.row label { color: #7c8b9c; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+#zoom { flex: 1; }
+
+#copy {
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 8px;
+  background: #f472b6;
+  color: #0b0d12;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#copy:hover { background: #fb8ec8; }
+
+#reset {
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 6px;
+  background: #1a2130;
+  color: #9fb3c8;
+  border: 1px solid #26303f;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#reset:hover { color: #cfe6f5; border-color: #3a4a5f; }
+
+#out {
+  width: 100%;
+  padding: 8px;
+  background: #131923;
+  color: #9ee7ff;
+  border: 1px solid #222c3a;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
