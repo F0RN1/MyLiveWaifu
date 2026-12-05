@@ -96,6 +96,11 @@ window.initAssiDropzone = function(api) {
 
   function show() {
     if (!window.fetch) { say('fetch недоступен — режим ловли невозможен.', '> APPS_ERR:'); return; }
+    // без агента ловить некуда: ярлыки некуда отправить
+    if (window.assiAgentOnline && !window.assiAgentOnline()) {
+      say('Агент офлайн. Запусти: python server/agent.py', '> APPS_ERR:');
+      return;
+    }
     // ловим в лаунчер: сначала раскрываем панель, потом считаем её рамку
     if (window.assiLauncherOpen) window.assiLauncherOpen();
     setTimeout(openReceiver, 420);

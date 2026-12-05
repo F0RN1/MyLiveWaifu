@@ -21,7 +21,7 @@ import os
 import re
 import subprocess
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # === НАСТРОЙКИ ТВОЕГО СЕРВЕРА (без изменений) ===
 PORT = 8090
@@ -47,6 +47,52 @@ JUNK_PATTERNS = [
     r"^steam cloud",
 ]
 
+# ------------------- полки лаунчера -------------------
+CATEGORIES = ("games", "apps", "utils", "inbox")
+
+# браузеры, мессенджеры, медиа — полка apps
+APPS_HINTS = [
+    "chrome", "firefox", "msedge", "edge", "opera", "brave", "yandex", "vivaldi",
+    "telegram", "discord", "whatsapp", "viber", "skype", "zoom", "element",
+    "spotify", "steam", "epicgames", "battle.net", "gog", "thunderbird",
+]
+# утилиты — полка utils
+UTILS_HINTS = [
+    "7z", "winrar", "notepad", "code", "sublime", "terminal", "cmd", "powershell",
+    "obs", "nvidia", "driver", "cpu-z", "gpuz", "hwinfo", "processhacker", "putty",
+    "winscp", "filezilla", "sharex", "everything", "rufus", "ventoy", "python",
+    "cheatengine", "deamon", "utorrent", "qbittorrent", "discord canary",
+]
+
+
+def guess_category(name, url, kind="url", args=""):
+    """Полка по названию/пути: steam-игры — games, браузеры — apps, утилиты — utils, иначе inbox."""
+    n = (name or "").lower()
+    u = (url or "").lower()
+    if u.startswith("steam://"):
+        return "games"
+    hay = n + " " + u
+    for w in APPS_HINTS:
+        if w in hay:
+            return "apps"
+    for w in UTILS_HINTS:
+        if w in hay:
+            return "utils"
+    return "inbox"
+
+
+def ensure_categories(apps):
+    """Старым записям без category проставить её и сохранить, если что-то изменилось."""
+    changed = False
+    for a in apps:
+        if a.get("category") not in CATEGORIES:
+            a["category"] = guess_category(a.get("name"), a.get("url"), a.get("kind", "url"), a.get("args", ""))
+            changed = True
+    if changed:
+        save_apps(apps)
+    return apps
+
+
 
 def is_junk_name(name):
     low = (name or "").strip().lower()
@@ -63,7 +109,7 @@ def load_apps():
         with open(APPS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, list):
-            return data
+            return ensure_categories(data)
     except Exception:
         pass
     return []
@@ -92,7 +138,7 @@ def find_app(apps, name=None, url=None):
     return None
 
 
-def add_app(name, url, kind="url", args=""):
+def add_app(name, url, kind="url", args="", category=None):
     """Вернёт (entry, created). entry=None — мусор или пустые поля."""
     if not name or not url or is_junk_name(name):
         return None, False
@@ -100,8 +146,9 @@ def add_app(name, url, kind="url", args=""):
     found = find_app(apps, name=name, url=url)
     if found:
         return found, False
+    cat = category if category in CATEGORIES else guess_category(name, url, kind, args)
     entry = {"id": app_id(url + name), "name": name.strip(), "url": url.strip(),
-             "kind": kind, "args": args or ""}
+             "kind": kind, "args": args or "", "category": cat}
     apps.append(entry)
     save_apps(apps)
     return entry, True
@@ -270,7 +317,43 @@ def resolve_lnk(path):
         return None, None
 
 
-def add_file(path):
+def resolve_lnk_many(paths):
+    """Пачка ярлыков за один вызов PowerShell. → {path: (target, args)}."""
+    result = {}
+    chunk = 40
+    for i in range(0, len(paths), chunk):
+        part = paths[i:i + chunk]
+        lst = ",".join("'" + p.replace("'", "''") + "'" for p in part)
+        ps = (
+            "$o=@{};foreach($p in @(%s)){"
+            "try{$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+            "$o[$p]=@($s.TargetPath,$s.Arguments)}catch{$o[$p]=@('','')}};"
+            "$o|ConvertTo-Json -Compress" % lst
+        )
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-Command", ps],
+                text=True, timeout=120
+            )
+            data = json.loads(out or "{}")
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    if isinstance(v, list) and v:
+                        result[k] = (str(v[0] or "").strip(), str(v[1] or "").strip() if len(v) > 1 else "")
+        except Exception as e:
+            print("resolve_lnk_many failed: %s" % e)
+    return result
+
+
+def add_resolved(name, path, target, arguments, category):
+    """Добавить запись из уже разрешённого ярлыка."""
+    m = re.search(r"-applaunch\s+(\d+)", arguments or "")
+    if "steam.exe" in os.path.basename(target).lower() and m:
+        return add_app(name, "steam://rungameid/" + m.group(1), kind="url", category=category)[0]
+    return add_app(name, target, kind="exe", args=arguments or "", category=category)[0]
+
+
+def add_file(path, category=None):
     """Добавить один ярлык (.url или .lnk). Возвращает добавленную запись или None."""
     if not os.path.isfile(path):
         return None
@@ -280,7 +363,7 @@ def add_file(path):
     if lower.endswith(".url"):
         url = parse_url_file(path)
         if url:
-            return add_app(name, url, kind="url")[0]
+            return add_app(name, url, kind="url", category=category)[0]
 
     elif lower.endswith(".lnk"):
         target, arguments = resolve_lnk(path)
@@ -288,8 +371,8 @@ def add_file(path):
             # Ярлык на Steam-игру (steam.exe -applaunch <id>) превращаем в URI
             m = re.search(r"-applaunch\s+(\d+)", arguments or "")
             if "steam.exe" in os.path.basename(target).lower() and m:
-                return add_app(name, "steam://rungameid/" + m.group(1), kind="url")[0]
-            return add_app(name, target, kind="exe", args=arguments or "")[0]
+                return add_app(name, "steam://rungameid/" + m.group(1), kind="url", category=category)[0]
+            return add_app(name, target, kind="exe", args=arguments or "", category=category)[0]
     return None
 
 
@@ -306,6 +389,74 @@ def launch_entry(entry):
             os.startfile(url)  # steam://, http:// и прочие URI + .exe без аргументов
     else:
         subprocess.Popen(["xdg-open", url])
+
+
+# ------------------- скан рабочего стола / меню Пуск / SendTo -------------------
+
+def scan_shortcut_dirs():
+    """Папки, где лежат ярлыки: два Desktop, два Programs, SendTo."""
+    home = os.path.expanduser("~")
+    appdata = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
+    programdata = os.environ.get("ProgramData", r"C:\ProgramData")
+    users = os.path.dirname(home)
+    return [
+        os.path.join(home, "Desktop"),
+        os.path.join(users, "Public", "Desktop"),
+        os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs"),
+        os.path.join(programdata, "Microsoft", "Windows", "Start Menu", "Programs"),
+        os.path.join(appdata, "Microsoft", "Windows", "SendTo"),
+    ]
+
+
+def scan_shortcuts(max_files=1500):
+    """Один проход по папкам с ярлыками. Новые записи попадают в inbox.
+
+    Разрешение .lnk идёт одной пачкой PowerShell, иначе на сотню ярлыков уходят минуты.
+    Возвращает (added_names, seen_count).
+    """
+    known = {a.get("id") for a in load_apps()}
+    added = []
+    files = []
+    for root in scan_shortcut_dirs():
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+            for fn in filenames:
+                if fn.lower().endswith((".lnk", ".url")):
+                    files.append(os.path.join(dirpath, fn))
+                    if len(files) >= max_files:
+                        break
+            if len(files) >= max_files:
+                break
+        if len(files) >= max_files:
+            break
+
+    lnks = [p for p in files if p.lower().endswith(".lnk")]
+    resolved = resolve_lnk_many(lnks) if lnks else {}
+    seen_targets = set()
+
+    for p in files:
+        name = os.path.splitext(os.path.basename(p))[0]
+        try:
+            if p.lower().endswith(".url"):
+                entry = add_file(p, category="inbox")
+            else:
+                target, arguments = resolved.get(p, (None, None))
+                if not target:
+                    continue
+                key = (name.lower(), target.lower())
+                if key in seen_targets:
+                    continue
+                seen_targets.add(key)
+                entry = add_resolved(name, p, target, arguments, "inbox")
+        except Exception as e:
+            print("scan skip %s: %s" % (name, e))
+            continue
+        if entry and entry.get("id") not in known:
+            known.add(entry.get("id"))
+            added.append(entry.get("name", name))
+    return added, len(files)
 
 
 # ------------------- автоскан библиотеки Steam -------------------
@@ -382,22 +533,42 @@ class AgentHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path == "/status":
+        path = self.path.split("?")[0]
+        query = {}
+        if "?" in self.path:
+            for part in self.path.split("?", 1)[1].split("&"):
+                if "=" in part:
+                    k, v = part.split("=", 1)
+                    query[k] = v
+
+        if path == "/ping":
+            self._send_json(200, {"ok": True, "agent": "online", "version": 3})
+        elif path == "/status":
             self._send(200, "online" if is_running() else "offline")
-        elif self.path == "/start":
+        elif path == "/start":
             start_server()
             self._send(200, "started")
-        elif self.path == "/stop":
+        elif path == "/stop":
             stop_server()
             self._send(200, "stopped")
-        elif self.path == "/restart":
+        elif path == "/restart":
             stop_server()
             time.sleep(1.5)
             start_server()
             self._send(200, "restarted")
-        elif self.path == "/apps":
-            self._send_json(200, {"ok": True, "apps": with_icons(load_apps())})
-        elif self.path == "/steam_import":
+        elif path == "/apps":
+            apps = with_icons(load_apps())
+            cat = query.get("category")
+            if cat in CATEGORIES:
+                apps = [a for a in apps if a.get("category") == cat]
+            counts = {c: 0 for c in CATEGORIES}
+            for a in load_apps():
+                counts[a.get("category", "inbox")] = counts.get(a.get("category", "inbox"), 0) + 1
+            self._send_json(200, {"ok": True, "apps": apps, "counts": counts})
+        elif path == "/scan":
+            added, seen = scan_shortcuts()
+            self._send_json(200, {"ok": True, "added": added, "scanned": seen})
+        elif path == "/steam_import":
             games = scan_steam()
             count = 0
             for g in games:
@@ -412,8 +583,32 @@ class AgentHandler(BaseHTTPRequestHandler):
         if self.path == "/add":
             data = self._read_json()
             entry, _created = add_app(data.get("name", ""), data.get("url", ""),
-                                      kind=data.get("kind", "url"), args=data.get("args", ""))
+                                      kind=data.get("kind", "url"), args=data.get("args", ""),
+                                      category=data.get("category"))
             self._send_json(200, {"ok": bool(entry), "app": entry})
+
+        elif self.path == "/set_category":
+            data = self._read_json()
+            cat = data.get("category")
+            if cat not in CATEGORIES:
+                self._send_json(400, {"ok": False, "error": "bad category"})
+                return
+            apps = load_apps()
+            hit = None
+            for a in apps:
+                if a.get("id") == data.get("id"):
+                    a["category"] = cat
+                    hit = a
+                    break
+            if not hit:
+                self._send_json(404, {"ok": False, "error": "app not found"})
+                return
+            save_apps(apps)
+            self._send_json(200, {"ok": True, "app": hit})
+
+        elif self.path == "/scan":
+            added, seen = scan_shortcuts()
+            self._send_json(200, {"ok": True, "added": added, "scanned": seen})
 
         elif self.path == "/add_files":
             data = self._read_json()
@@ -484,4 +679,4 @@ def stop_server():
 if __name__ == "__main__":
     print("Assi Server Agent v2 listening on port %d..." % PORT)
     print("Apps store: %s" % APPS_FILE)
-    HTTPServer(("127.0.0.1", PORT), AgentHandler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", PORT), AgentHandler).serve_forever()

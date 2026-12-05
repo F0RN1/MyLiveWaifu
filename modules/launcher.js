@@ -24,6 +24,110 @@ window.initAssiLauncher = function(api) {
   var pendingRemote = null;
   var dragSourceIdx = -1;
 
+  // === ПОЛКИ: games / apps / utils / inbox ===
+  var CATS = ['games', 'apps', 'utils', 'inbox'];
+  var counts = { games: 0, apps: 0, utils: 0, inbox: 0 };
+  var activeCat = 'games';
+  try {
+    var savedTab = localStorage.getItem('assi_tab');
+    if (CATS.indexOf(savedTab) > -1) activeCat = savedTab;
+  } catch (e) { /* noop */ }
+
+  var tabsEl = document.getElementById('launcher-tabs');
+  var dotEl = document.getElementById('agent-dot');
+
+  function setCat(c) {
+    if (CATS.indexOf(c) < 0) return;
+    activeCat = c;
+    try { localStorage.setItem('assi_tab', c); } catch (e) { /* noop */ }
+    renderTabs();
+    renderApps();
+  }
+
+  function renderTabs() {
+    if (!tabsEl) return;
+    tabsEl.innerHTML = '';
+    CATS.forEach(function (c) {
+      var n = counts[c] || 0;
+      var b = document.createElement('span');
+      b.className = 'launcher-tab' + (c === activeCat ? ' active' : '') + (n ? '' : ' empty');
+      b.textContent = c === 'inbox' ? ('inbox ' + n) : c;
+      b.setAttribute('data-cat', c);
+
+      b.addEventListener('click', function () {
+        if (c === 'inbox' && n > 0 && window.assiInboxSort) { window.assiInboxSort(); return; }
+        setCat(c);
+      });
+      b.addEventListener('dragover', function (e) {
+        if (e.dataTransfer && e.dataTransfer.types.indexOf('text/assi-app') > -1) {
+          e.preventDefault();
+          b.classList.add('drop-on');
+        }
+      });
+      b.addEventListener('dragleave', function () { b.classList.remove('drop-on'); });
+      b.addEventListener('drop', function (e) {
+        e.preventDefault();
+        b.classList.remove('drop-on');
+        var raw = e.dataTransfer ? e.dataTransfer.getData('text/assi-app') : '';
+        if (raw) moveToCategory(raw, c);
+      });
+
+      tabsEl.appendChild(b);
+    });
+  }
+
+  // запись «pc:<id>» или «local:<index>» → перенести на полку
+  function moveToCategory(raw, cat) {
+    if (raw.indexOf('pc:') === 0) {
+      var id = raw.slice(3);
+      if (!window.fetch) return;
+      fetch(AGENT_URL + '/set_category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id, category: cat })
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.ok) {
+            api.writeToConsole('Перенесено на полку: ' + cat, '> APPS_SYS:', true);
+            syncRemote();
+          } else {
+            api.writeToConsole('Не смогла перенести: агент не ответил', '> APPS_ERR:', true);
+          }
+        })
+        .catch(function () {
+          api.writeToConsole('Не смогла перенести: агент не ответил', '> APPS_ERR:', true);
+        });
+    }
+  }
+
+  // === ИНДИКАТОР АГЕНТА ===
+  var lastAgentOk = 0;
+  var agentStateSent = null;
+
+  function setAgentState(ok) {
+    if (ok) lastAgentOk = Date.now();
+    if (dotEl) {
+      dotEl.className = 'agent-dot ' + (ok ? 'online' : 'offline');
+      dotEl.title = ok ? 'агент онлайн' : 'агент офлайн — запусти server/agent.py';
+    }
+    if (agentStateSent === null) { agentStateSent = ok; return; }
+    if (agentStateSent !== ok) {
+      agentStateSent = ok;
+      api.writeToConsole(ok ? 'Агент проснулся.' : 'Агент отключился.', '> CORE:', true);
+    }
+  }
+
+  window.assiAgentOnline = function () { return lastAgentOk && (Date.now() - lastAgentOk < 15000); };
+
+  function pingAgent() {
+    if (!window.fetch) return;
+    fetch(AGENT_URL + '/ping')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { setAgentState(!!(d && d.ok)); })
+      .catch(function () { setAgentState(false); });
+  }
+
   function saveApps() {
     try { localStorage.setItem('assi_launcher_apps', JSON.stringify(apps)); } catch (e) { /* noop */ }
   }
@@ -51,19 +155,25 @@ window.initAssiLauncher = function(api) {
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(d) {
         if (!d || !d.apps || !Array.isArray(d.apps)) return;
+        setAgentState(true);
+        if (d.counts) counts = d.counts;
         var changed = JSON.stringify(remoteApps) !== JSON.stringify(d.apps);
         remoteApps = d.apps;
+        renderTabs();
         if (changed && !win.classList.contains('closed')) renderApps();
       })
       .catch(function() {
+        setAgentState(false);
         if (remoteApps.length) { remoteApps = []; renderApps(); }
       });
   }
-  // опрашиваем агента только когда шторка открыта: закрытый лаунчер не
-  // дёргает сеть, а после «Поймала!» дропзона синкает вручную
+  // агента щупаем всегда (лёгкий /ping раз в 10 с), список тянем только при
+  // открытой шторке и после «Поймала!» — закрытый лаунчер сеть не дёргает
+  setInterval(pingAgent, 10000);
   setInterval(function() {
     if (!win.classList.contains('closed')) syncRemote();
-  }, 10000);
+  }, 60000);
+  pingAgent();
   syncRemote();
 
   // === ИМПОРТ ИЗ STEAM (кнопка в шапке + авто-обновление раз в 5 минут) ===
@@ -297,20 +407,47 @@ window.initAssiLauncher = function(api) {
   function renderApps() {
     grid.innerHTML = '';
 
-    if (apps.length === 0 && remoteApps.length === 0) {
+    var shownRemote = remoteApps.filter(function (a) {
+      return (a.category || 'inbox') === activeCat;
+    });
+    var shownLocal = activeCat === 'apps' ? apps : [];
+
+    if (shownLocal.length === 0 && shownRemote.length === 0) {
       var hint = document.createElement('div');
       hint.className = 'launcher-drop-hint';
-      hint.textContent = 'Лаунчер пуст. Нажми games в терминале — и тащи ярлыки прямо на меня, я поймаю. Работает и ПКМ по ярлыку → Отправить → Assi.';
-      hint.title = 'Включить режим ловли ярлыков';
-      hint.addEventListener('click', function() {
-        if (window.assiDropzone) window.assiDropzone.show();
-      });
+      if (activeCat === 'inbox') {
+        hint.textContent = 'Полка inbox пуста. Новые ярлыки со стола и меню Пуск попадут сюда после скана.';
+        hint.title = 'Запустить скан ярлыков';
+        hint.addEventListener('click', function () {
+          api.writeToConsole('Сканирую ярлыки…', '> APPS_SYS:', true);
+          fetch(AGENT_URL + '/scan', { method: 'POST' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+              if (d && d.ok) {
+                api.writeToConsole('Скан: новых ярлыков — ' + (d.added ? d.added.length : 0), '> APPS_SYS:', true);
+                syncRemote();
+              } else {
+                api.writeToConsole('Скан не удался: агент не ответил', '> APPS_ERR:', true);
+              }
+            })
+            .catch(function () {
+              api.writeToConsole('Скан не удался: агент не ответил', '> APPS_ERR:', true);
+            });
+        });
+      } else {
+        hint.textContent = 'Полка «' + activeCat + '» пуста. Нажми games в терминале — и тащи ярлыки в лаунчер, я поймаю.';
+        hint.title = 'Включить режим ловли ярлыков';
+        hint.addEventListener('click', function () {
+          if (window.assiDropzone) window.assiDropzone.show();
+        });
+      }
       grid.appendChild(hint);
       return;
     }
 
     // --- локальные карточки (хранятся в браузере, можно таскать и удалять) ---
-    apps.forEach(function(app, idx) {
+    shownLocal.forEach(function(app) {
+      var idx = apps.indexOf(app);
       var item = document.createElement('div');
       item.className = 'app-item';
       item.setAttribute('draggable', 'true');
@@ -380,10 +517,22 @@ window.initAssiLauncher = function(api) {
       grid.appendChild(item);
     });
 
-    // --- карточки от агента (SendTo / steam_import) ---
-    remoteApps.forEach(function(app) {
+    // --- карточки от агента (SendTo / steam_import / scan) ---
+    shownRemote.forEach(function(app) {
       var item = document.createElement('div');
       item.className = 'app-item app-remote';
+      item.setAttribute('draggable', 'true');
+
+      item.addEventListener('dragstart', function (e) {
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/assi-app', 'pc:' + app.id);
+        }
+      });
+      item.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        showCatMenu(app, e.clientX, e.clientY);
+      });
 
       var title = document.createElement('span');
       title.className = 'app-name';
@@ -420,8 +569,42 @@ window.initAssiLauncher = function(api) {
     });
   }
 
+  // === МИНИ-МЕНЮ: перенести на другую полку (ПКМ по карточке) ===
+  var catMenu = null;
+
+  function closeCatMenu() {
+    if (catMenu && catMenu.parentNode) catMenu.parentNode.removeChild(catMenu);
+    catMenu = null;
+  }
+
+  function showCatMenu(app, x, y) {
+    closeCatMenu();
+    catMenu = document.createElement('div');
+    catMenu.className = 'cat-menu';
+    CATS.forEach(function (c) {
+      if (c === (app.category || 'inbox')) return;
+      var row = document.createElement('span');
+      row.className = 'cat-menu-row';
+      row.textContent = '→ ' + c;
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeCatMenu();
+        moveToCategory('pc:' + app.id, c);
+      });
+      catMenu.appendChild(row);
+    });
+    catMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.body.appendChild(catMenu);
+    var w = catMenu.offsetWidth, h = catMenu.offsetHeight;
+    catMenu.style.left = Math.min(x, window.innerWidth - w - 8) + 'px';
+    catMenu.style.top = Math.min(y, window.innerHeight - h - 8) + 'px';
+  }
+
+  document.addEventListener('click', closeCatMenu);
+
   // === ФОРМА ДОБАВЛЕНИЯ ВРУЧНУЮ удалена: приложения приходят от агента и из дропзоны ===
 
+  renderTabs();
   renderApps();
 
   // dev-хук: index.html#launcher открывает шторку сразу (для проверок в headless)
