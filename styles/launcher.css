@@ -89,46 +89,6 @@
 }
 
 /* полки launcher'а */
-.launcher-tabs {
-  display: flex;
-  gap: 0.35em;
-  flex: 1 1 auto;
-  justify-content: center;
-  min-width: 0;
-}
-
-.launcher-tab {
-  font-size: 0.78em;
-  color: var(--muted);
-  padding: 0.1em 0.5em;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.launcher-tab:hover {
-  color: var(--text);
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
-.launcher-tab.active {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-
-.launcher-tab.empty {
-  opacity: 0.45;
-}
-
-.launcher-tab.drop-on {
-  color: #05050a;
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
 /* точка состояния агента */
 .agent-dot {
   width: 0.5em;
@@ -149,32 +109,6 @@
 }
 
 /* мини-меню переноса на полку */
-.cat-menu {
-  position: fixed;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  background: #0b0d14;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  padding: 0.25em 0;
-  font-family: inherit;
-  font-size: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
-}
-
-.cat-menu-row {
-  padding: 0.3em 0.9em;
-  color: var(--text);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.cat-menu-row:hover {
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
 .launcher-add-btn {
   color: var(--muted);
   font-weight: bold;
@@ -254,7 +188,7 @@
   gap: 0.45em;
   overflow-y: auto;
   overflow-x: hidden;
-  max-height: 58vh;
+  max-height: 64vh;
   min-width: 0;
   scrollbar-width: none;
 }
