@@ -1,1 +1,4 @@
 .playwright-cli/
+server/__pycache__/
+server/launcher_icons.json
+server/launcher_apps.json

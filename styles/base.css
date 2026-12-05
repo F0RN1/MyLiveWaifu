@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #0d0d0d;
   --text: #e4e4e7;
   --muted: #71717a;
@@ -22,7 +22,7 @@ body, html {
   font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
 }
 
-#bg-video {
+#bg {
   position: fixed;
   top: 0;
   left: 0;

@@ -2,12 +2,6 @@ window.initAssiLauncher = function(api) {
   var trigger = document.getElementById('launcher-trigger');
   var win = document.getElementById('launcher-window');
   var grid = document.getElementById('launcher-grid');
-  var addToggle = document.getElementById('launcher-add-toggle');
-  var form = document.getElementById('launcher-form');
-  var inpName = document.getElementById('inp-app-name');
-  var inpUrl = document.getElementById('inp-app-url');
-  var btnSave = document.getElementById('btn-save-app');
-  var btnCancel = document.getElementById('btn-cancel-app');
 
   var confirmBox = document.getElementById('launcher-confirm');
   var confirmTitle = document.getElementById('confirm-title');
@@ -41,6 +35,15 @@ window.initAssiLauncher = function(api) {
     api.writeToConsole('Добавлено в лаунчер: ' + name, '> APPS_SYS:', true);
   }
 
+  // запускаем только безопасные схемы: steam://, ms-settings:, http(s)://
+  function openUrl(url, name) {
+    if (!/^(steam|ms-settings|https?):/i.test(url || '')) {
+      api.writeToConsole('Ссылка «' + (url || '') + '» не запускается — недопустимая схема.', '> APPS_ERR:', true);
+      return;
+    }
+    window.location.href = url;
+  }
+
   // === СИНХРОНИЗАЦИЯ С АГЕНТОМ (ярлыки из SendTo, steam_import и т.п.) ===
   function syncRemote() {
     if (!window.fetch) return;
@@ -56,23 +59,32 @@ window.initAssiLauncher = function(api) {
         if (remoteApps.length) { remoteApps = []; renderApps(); }
       });
   }
-  setInterval(syncRemote, 10000);
+  // опрашиваем агента только когда шторка открыта: закрытый лаунчер не
+  // дёргает сеть, а после «Поймала!» дропзона синкает вручную
+  setInterval(function() {
+    if (!win.classList.contains('closed')) syncRemote();
+  }, 10000);
   syncRemote();
 
   // === ИМПОРТ ИЗ STEAM (кнопка в шапке + авто-обновление раз в 5 минут) ===
-  function steamImport(silent) {
-    if (!window.fetch) return;
+  function steamImport(silent, done) {
+    if (!window.fetch) { if (done) done(); return; }
     fetch(AGENT_URL + '/steam_import')
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(d) {
         try { localStorage.setItem('assi_steam_ts', String(Date.now())); } catch (e) { /* noop */ }
-        if (!d || !d.ok) return;
-        if (!silent && d.imported > 0) {
-          api.writeToConsole('Steam: новых игр — ' + d.imported, '> APPS_SYS:', true);
+        if (!d || !d.ok) {
+          if (!silent) api.writeToConsole('Steam: агент не ответил', '> APPS_ERR:', true);
+        } else {
+          if (!silent) api.writeToConsole('Steam: импорт — ' + (d.imported || 0) + ' новых', '> APPS_SYS:', true);
+          else if (d.imported > 0) api.writeToConsole('Steam: новых игр — ' + d.imported, '> APPS_SYS:', true);
+          syncRemote();
         }
-        syncRemote();
       })
-      .catch(function() { /* агент не запущен */ });
+      .catch(function() {
+        if (!silent) api.writeToConsole('Steam: агент не запущен (server/agent.py)', '> APPS_ERR:', true);
+      })
+      .then(function() { if (done) done(); });
   }
 
   function autoSteamImport() {
@@ -84,23 +96,9 @@ window.initAssiLauncher = function(api) {
   var steamBtn = document.getElementById('launcher-steam-btn');
   if (steamBtn) {
     steamBtn.addEventListener('click', function() {
+      if (steamBtn.textContent === '…') return;
       steamBtn.textContent = '…';
-      fetch(AGENT_URL + '/steam_import')
-        .then(function(r) { return r.ok ? r.json() : null; })
-        .then(function(d) {
-          try { localStorage.setItem('assi_steam_ts', String(Date.now())); } catch (e) { /* noop */ }
-          steamBtn.textContent = '⟳';
-          if (d && d.ok) {
-            api.writeToConsole('Steam: импорт — ' + (d.imported || 0) + ' новых', '> APPS_SYS:', true);
-            syncRemote();
-          } else {
-            api.writeToConsole('Steam: агент не ответил', '> APPS_ERR:', true);
-          }
-        })
-        .catch(function() {
-          steamBtn.textContent = '⟳';
-          api.writeToConsole('Steam: агент не запущен (server/agent.py)', '> APPS_ERR:', true);
-        });
+      steamImport(false, function() { steamBtn.textContent = '⟳'; });
     });
   }
 
@@ -115,6 +113,11 @@ window.initAssiLauncher = function(api) {
   // точка мгновенного синка: дропзона зовёт её после «Поймала!»,
   // чтобы карточка появилась сразу, а не через 10 секунд
   window.ASSI_LAUNCHER_SYNC = syncRemote;
+
+  // дропзона просит раскрыть панель, чтобы ловить ярлыки прямо в неё
+  window.assiLauncherOpen = function() {
+    if (win.classList.contains('closed')) trigger.click();
+  };
 
   function launchRemote(app) {
     api.writeToConsole('LAUNCH: ' + app.name, '> APPS_RUN:', true);
@@ -153,7 +156,6 @@ window.initAssiLauncher = function(api) {
     try { skip = localStorage.getItem('assi_launch_confirm') === 'off'; } catch (e) { skip = false; }
     if (skip) { fn(); return; }
     pendingLaunch = fn;
-    form.classList.add('hidden');
     closeDeleteConfirm();
     launchConfirmTitle.textContent = 'Запустить «' + name + '»?';
     launchConfirm.classList.remove('hidden');
@@ -190,7 +192,6 @@ window.initAssiLauncher = function(api) {
       win.classList.add('closed');
       trigger.classList.remove('active');
       trigger.textContent = '\\/';
-      form.classList.add('hidden');
       closeDeleteConfirm();
       closeLaunchConfirm();
     }
@@ -201,7 +202,6 @@ window.initAssiLauncher = function(api) {
     pendingRemote = null;
     var target = apps[idx];
     if (!target || !confirmBox) return;
-    form.classList.add('hidden');
     closeLaunchConfirm();
     confirmTitle.textContent = 'Удалить «' + target.name + '»?';
     if (btnDelDevice) btnDelDevice.style.display = '';
@@ -212,7 +212,6 @@ window.initAssiLauncher = function(api) {
     pendingDeleteIdx = -1;
     pendingRemote = app;
     if (!confirmBox) return;
-    form.classList.add('hidden');
     closeLaunchConfirm();
     confirmTitle.textContent = 'Убрать с ПК «' + app.name + '»?';
     if (btnDelDevice) btnDelDevice.style.display = 'none';
@@ -267,9 +266,7 @@ window.initAssiLauncher = function(api) {
         if (removed) {
           api.writeToConsole('Открываю управление приложениями Windows для удаления ' + removed.name + '...', '> SYS_UNINSTALL:', true);
           var steamMatch = removed.url.match(/rungameid\/(\d+)/i);
-          window.location.href = steamMatch
-            ? 'steam://uninstall/' + steamMatch[1]
-            : 'ms-settings:appsfeatures';
+          openUrl(steamMatch ? 'steam://uninstall/' + steamMatch[1] : 'ms-settings:appsfeatures', 'uninstall');
         }
       }
       closeDeleteConfirm();
@@ -337,7 +334,7 @@ window.initAssiLauncher = function(api) {
         if (dragSourceIdx >= 0) return;
         askLaunch(app.name, function() {
           api.writeToConsole('LAUNCH: ' + app.name, '> APPS_RUN:', true);
-          window.location.href = app.url;  // steam://... срабатывает из обоев
+          openUrl(app.url, app.name);  // steam://... срабатывает из обоев
         });
       });
 
@@ -395,9 +392,18 @@ window.initAssiLauncher = function(api) {
       var tag = document.createElement('span');
       tag.className = 'app-tag';
       tag.textContent = '[pc]';
-      tag.title = 'Добавлено на ПК — нажми, чтобы убрать';
+      tag.title = 'Добавлено на ПК';
 
       tag.addEventListener('click', function(e) {
+        e.stopPropagation();
+        openRemoteDelete(app);
+      });
+
+      var del = document.createElement('span');
+      del.className = 'app-del';
+      del.textContent = '✕';
+      del.title = 'Удалить из лаунчера';
+      del.addEventListener('click', function(e) {
         e.stopPropagation();
         openRemoteDelete(app);
       });
@@ -409,39 +415,12 @@ window.initAssiLauncher = function(api) {
       item.appendChild(makeIcon(app));
       item.appendChild(title);
       item.appendChild(tag);
+      item.appendChild(del);
       grid.appendChild(item);
     });
   }
 
-  // === ФОРМА ДОБАВЛЕНИЯ ВРУЧНУЮ ===
-  if (addToggle) {
-    addToggle.addEventListener('click', function() {
-      closeDeleteConfirm();
-      closeLaunchConfirm();
-      form.classList.toggle('hidden');
-      if (!form.classList.contains('hidden') && inpName) inpName.focus();
-    });
-  }
-
-  if (btnCancel) {
-    btnCancel.addEventListener('click', function() {
-      form.classList.add('hidden');
-      inpName.value = '';
-      inpUrl.value = '';
-    });
-  }
-
-  if (btnSave) {
-    btnSave.addEventListener('click', function() {
-      var name = inpName.value.trim();
-      var url = inpUrl.value.trim();
-      if (!name || !url) return;
-      addApp(name, url);
-      inpName.value = '';
-      inpUrl.value = '';
-      form.classList.add('hidden');
-    });
-  }
+  // === ФОРМА ДОБАВЛЕНИЯ ВРУЧНУЮ удалена: приложения приходят от агента и из дропзоны ===
 
   renderApps();
 

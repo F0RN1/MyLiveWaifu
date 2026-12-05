@@ -1,9 +1,9 @@
 // ============================================================
 // ASSI DROPZONE — режим ловли ярлыков.
-// Клик по «games» в терминале: невидимый приёмник (server/dropbox.py,
-// pywebview, порт 8091) показывается ровно поверх Асси, и ярлыки из
-// проводника можно бросать прямо на персонажа. Сами обои принять
-// drop не могут — их окно лежит за слоем значков Windows.
+// Клик по «games» в терминале: невидимый приёмник (server/dropbox.py)
+// показывается ровно поверх лаунчера, и ярлыки из проводника можно
+// бросать прямо в панель. Сами обои принять drop не могут — их окно
+// лежит за слоем значков Windows.
 //
 // Хук для будущей анимации «ловит руками»:
 //   body.catching  — режим ловли включён
@@ -28,18 +28,26 @@ window.initAssiDropzone = function(api) {
   // поэтому CSS-координаты умножаем на масштаб экрана.
   function dpr() { return window.devicePixelRatio || 1; }
 
-  // координаты Асси в физических пикселях экрана (обои занимают весь экран,
-  // поэтому CSS-координаты ≈ экранные)
-  function petRect() {
-    var r = pet.getBoundingClientRect();
+  // координаты приёмника в физических пикселях экрана.
+  // Целимся в сам лаунчер: он открыт, пока идёт ловля, и ярлык падает
+  // ровно на панель. Если панель закрыта — запасной вариант, персонаж.
+  function targetEl() {
+    var lw = document.getElementById('launcher-window');
+    if (lw && !lw.classList.contains('closed')) return lw;
+    return pet;
+  }
+
+  function targetRect() {
+    var el = targetEl();
+    var r = el.getBoundingClientRect();
     var k = dpr();
-    var padX = Math.round(r.width * 0.08);       // запас по бокам
-    var padTop = Math.round(r.height * 0.04);    // чуть выше головы
+    var padX = Math.round(r.width * 0.015);
+    var padY = Math.round(r.height * 0.02);
     return {
       x: Math.round((r.left - padX) * k),
-      y: Math.round((r.top - padTop) * k),
+      y: Math.round((r.top - padY) * k),
       w: Math.round((r.width + padX * 2) * k),
-      h: Math.round((r.height + padTop * 2) * k)
+      h: Math.round((r.height + padY * 2) * k)
     };
   }
 
@@ -88,7 +96,13 @@ window.initAssiDropzone = function(api) {
 
   function show() {
     if (!window.fetch) { say('fetch недоступен — режим ловли невозможен.', '> APPS_ERR:'); return; }
-    var r = petRect();
+    // ловим в лаунчер: сначала раскрываем панель, потом считаем её рамку
+    if (window.assiLauncherOpen) window.assiLauncherOpen();
+    setTimeout(openReceiver, 420);
+  }
+
+  function openReceiver() {
+    var r = targetRect();
     fetch(DROPBOX + '/show?x=' + r.x + '&y=' + r.y + '&w=' + r.w + '&h=' + r.h)
       .then(function(res) { return res.ok ? res.json() : null; })
       .then(function(d) {
@@ -96,7 +110,7 @@ window.initAssiDropzone = function(api) {
           active = true;
           setBody('catching', true);
           startPoll();
-          say('Руки раскрыла! Тащи ярлыки прямо на меня, я поймаю.', '> APPS_CATCH:');
+          say('Ловлю включена. Тащи ярлыки в лаунчер, я поймаю.', '> APPS_CATCH:');
         } else {
           say('Дропбокс не отвечает окном. Запусти: pythonw server/dropbox.py', '> APPS_ERR:');
         }

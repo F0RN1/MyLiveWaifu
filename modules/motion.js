@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var head, hair, body;
+  var head, hair;
   var vw = 1, vh = 1;
   var mx = 0, my = 0;          // нормализованный курсор -1..1
   var nx = 0, ny = 0;          // сглаженный
@@ -18,8 +18,7 @@
 
   var st = {
     head: spring(0.16, 0.72),
-    hair: spring(0.09, 0.80),
-    body: spring(0.07, 0.86)
+    hair: spring(0.09, 0.80)
   };
 
   function stepState(s, tx, ty, tr) {
@@ -59,10 +58,6 @@
     stepState(st.hair, nx * 5 + swayX * 0.8 + swayHair, ny * 3 + Math.abs(swayHair) * 0.15, nx * 0.7);
     apply(hair, st.hair);
 
-    // тело — едва шевелится
-    stepState(st.body, nx * 2.4, ny * 1.2, nx * 0.25);
-    apply(body, st.body);
-
     raf = requestAnimationFrame(tick);
   }
 
@@ -87,8 +82,7 @@
   window.initAssiMotion = function () {
     head = document.querySelector('.pet-layer-head');
     hair = document.querySelector('.pet-layer-hair');
-    body = document.querySelector('.pet-layer-body');
-    if (!head && !hair && !body) return;
+    if (!head && !hair) return;
 
     lastMove = performance.now() - 5000; // стартуем в idle-покачивании
     window.addEventListener('mousemove', onMove, { passive: true });

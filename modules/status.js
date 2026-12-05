@@ -54,6 +54,7 @@ window.initAssiStatus = function(api) {
     var hoursSinceManual = (Date.now() - lastManual) / 3600000;
     if (lastManual && hoursSinceManual < 4) return;
     currentMode = 'overtime';
+    storeSet('assi_mode', 'overtime');
   })();
 
   applyTheme(currentMode);
@@ -316,6 +317,7 @@ window.initAssiStatus = function(api) {
   }
 
   setInterval(function() {
+    if (block.classList.contains('hidden')) return;
     if (pulseBpm > 72) pulseBpm = Math.max(72, pulseBpm - 1.5);
     if (timerRunning) {
       if (timerSeconds > 0) {
