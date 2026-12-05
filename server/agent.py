@@ -544,7 +544,12 @@ class AgentHandler(BaseHTTPRequestHandler):
         if path == "/ping":
             self._send_json(200, {"ok": True, "agent": "online", "version": 3})
         elif path == "/status":
-            self._send(200, "online" if is_running() else "offline")
+            self._send_json(200, {
+                "ok": True,
+                "running": bool(is_running()),
+                "process": PROCESS_NAME,
+                "start_cmd": START_CMD,
+            })
         elif path == "/start":
             start_server()
             self._send(200, "started")
@@ -609,6 +614,19 @@ class AgentHandler(BaseHTTPRequestHandler):
         elif self.path == "/scan":
             added, seen = scan_shortcuts()
             self._send_json(200, {"ok": True, "added": added, "scanned": seen})
+
+        elif self.path in ("/start", "/stop", "/restart"):
+            if self.path == "/start":
+                start_server()
+                self._send(200, "started")
+            elif self.path == "/stop":
+                stop_server()
+                self._send(200, "stopped")
+            else:
+                stop_server()
+                time.sleep(1.5)
+                start_server()
+                self._send(200, "restarted")
 
         elif self.path == "/add_files":
             data = self._read_json()

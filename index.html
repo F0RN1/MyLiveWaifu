@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <title>LIFE.LOG — Assi</title>
-  <link rel="stylesheet" href="styles/base.css?v=6">
-  <link rel="stylesheet" href="styles/terminal.css?v=6">
-  <link rel="stylesheet" href="styles/pet.css?v=6">
-  <link rel="stylesheet" href="styles/launcher.css?v=6">
+  <link rel="stylesheet" href="styles/base.css?v=7">
+  <link rel="stylesheet" href="styles/terminal.css?v=7">
+  <link rel="stylesheet" href="styles/pet.css?v=7">
+  <link rel="stylesheet" href="styles/launcher.css?v=7">
+  <link rel="stylesheet" href="styles/server.css?v=7">
 </head>
 <body>
 
@@ -40,6 +41,28 @@
       <div class="loading-section">
         <div class="loading-label" id="loading-text">Loading...(1b/s / &#8734;)</div>
         <div class="progress-segments" id="progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- === ПАНЕЛЬ СЕРВЕРА (тот, что на ноуте: C:\Server) === -->
+    <div id="server-trigger" title="Управление сервером">&#9881;</div>
+
+    <div id="server-window" class="closed">
+      <div class="server-header">
+        <span class="server-title">CORE.SERVER</span>
+        <span class="agent-dot offline" id="server-dot" title="статус сервера"></span>
+      </div>
+
+      <div class="server-body">
+        <div class="server-row"><span class="server-label">процесс</span><span class="server-val" id="srv-process">—</span></div>
+        <div class="server-row"><span class="server-label">состояние</span><span class="server-val" id="srv-state">неизвестно</span></div>
+        <div class="server-row"><span class="server-label">агент</span><span class="server-val" id="srv-agent">—</span></div>
+      </div>
+
+      <div class="server-actions">
+        <span class="launcher-btn" id="srv-start">Запустить</span>
+        <span class="launcher-btn" id="srv-restart">Рестарт</span>
+        <span class="launcher-btn danger" id="srv-stop">Стоп</span>
       </div>
     </div>
 
@@ -78,36 +101,37 @@
     </div>
   </div>
 
-  <script src="data/phrases/core.js?v=6"></script>
-  <script src="data/phrases/head.js?v=6"></script>
-  <script src="data/phrases/body.js?v=6"></script>
-  <script src="data/phrases/lower.js?v=6"></script>
-  <script src="data/phrases/mode/soft.js?v=6"></script>
-  <script src="data/phrases/mode/strict.js?v=6"></script>
-  <script src="data/phrases/mode/overtime.js?v=6"></script>
+  <script src="data/phrases/core.js?v=7"></script>
+  <script src="data/phrases/head.js?v=7"></script>
+  <script src="data/phrases/body.js?v=7"></script>
+  <script src="data/phrases/lower.js?v=7"></script>
+  <script src="data/phrases/mode/soft.js?v=7"></script>
+  <script src="data/phrases/mode/strict.js?v=7"></script>
+  <script src="data/phrases/mode/overtime.js?v=7"></script>
 
-  <script src="modules/scene.js?v=6"></script>
-  <script src="modules/settings.js?v=6"></script>
-  <script src="modules/status.js?v=6"></script>
-  <script src="modules/console.js?v=6"></script>
-  <script src="modules/clock.js?v=6"></script>
-  <script src="modules/afk.js?v=6"></script>
+  <script src="modules/scene.js?v=7"></script>
+  <script src="modules/settings.js?v=7"></script>
+  <script src="modules/status.js?v=7"></script>
+  <script src="modules/console.js?v=7"></script>
+  <script src="modules/clock.js?v=7"></script>
+  <script src="modules/afk.js?v=7"></script>
 
-  <script src="audio/audio.js?v=6"></script>
-  <script src="audio/nowplaying.js?v=6"></script>
+  <script src="audio/audio.js?v=7"></script>
+  <script src="audio/nowplaying.js?v=7"></script>
 
-  <script src="hitboxes/core.js?v=6"></script>
-  <script src="hitboxes/face.js?v=6"></script>
-  <script src="hitboxes/chest.js?v=6"></script>
-  <script src="hitboxes/arms.js?v=6"></script>
-  <script src="hitboxes/waist.js?v=6"></script>
-  <script src="hitboxes/lower.js?v=6"></script>
+  <script src="hitboxes/core.js?v=7"></script>
+  <script src="hitboxes/face.js?v=7"></script>
+  <script src="hitboxes/chest.js?v=7"></script>
+  <script src="hitboxes/arms.js?v=7"></script>
+  <script src="hitboxes/waist.js?v=7"></script>
+  <script src="hitboxes/lower.js?v=7"></script>
 
-  <script src="modules/launcher.js?v=6"></script>
-  <script src="modules/dropzone.js?v=6"></script>
-  <script src="modules/system.js?v=6"></script>
-  <script src="modules/motion.js?v=6"></script>
-  <script src="main.js?v=6"></script>
+  <script src="modules/launcher.js?v=7"></script>
+  <script src="modules/server.js?v=7"></script>
+  <script src="modules/dropzone.js?v=7"></script>
+  <script src="modules/system.js?v=7"></script>
+  <script src="modules/motion.js?v=7"></script>
+  <script src="main.js?v=7"></script>
 
 </body>
 
